@@ -1,0 +1,67 @@
+department,id,phone
+neurosciences critical care unit,0,01223216297
+trauma high dependency unit,1,01223216305
+neurology neurosurgery,2,01223217216
+oncology neurosurgery,3,01223216314
+children's oncology and haematology,4,01223217231
+children's surgical and medicine,5,01223217450
+acute medicine for the elderly,6,01223217261
+general medicine and nephrology,7,01223217195
+medicine for the elderly,8,01223216988
+hepatobillary and gastrointestinal surgery regional referral centre,9,01223217300
+trauma and orthopaedics,10,01223217279
+teenage cancer trust unit,11,01223274222
+haematology and haematological oncology,12,01223217312
+children's surgical and medicine,13,01223217250
+intermediate dependancy area,14,01223348144
+hepatology,15,01223217712
+haematology,16,01223274679
+neurology,17,01223274680
+surgery,18,01223217303
+trauma and orthopaedics,19,01223217282
+oncology,20,01223217708
+infectious diseases,21,01223217314
+haematology day unit,22,01223348169
+clinical decisions unit,23,01223596203
+acute medical assessment unit,24,01223348314
+medical short stay unit,25,01223348336
+inpatient occupational therapy,26,01223216881
+paediatric day unit,27,01223217567
+paediatric clinic,28,01223348313
+medicine for the elderly,29,01223274744
+transplant high dependency unit,30,01223216811
+diabetes and endocrinology,31,01223217323
+infusion services,32,01223586967
+medicine for the elderly,33,01223217484
+medicine for the elderly,34,01223217498
+transplant unit,35,01223217711
+medicine for the elderly,36,01223217428
+theatre admissions unit,37,01223256583
+cardiology,38,01223256233
+major trauma unit,39,01223349881
+cardiology and coronary care unit,40,01223256459
+colorectal surgery,41,01223348545
+plastic and vascular surgery plastics,42,01223274280
+gastroenterology,43,01223274284
+oral and maxillofacial surgery and ent,44,01223348527
+urology,45,01223256650
+respiratory medicine,46,01223256645
+lewin stroke and rehabilitation unit,47,01223274750
+neurosciences,48,01223216348
+psychiatry,49,01223596201
+emergency department,50,01223217118
+cambridge eye unit,51,01223257168
+clinical investigation ward,52,01223586706
+clinical research facility,53,01223596055
+coronary care unit,54,01223217297
+intermediate dependency area,55,01223217873
+medical decisions unit,56,01223596066
+paediatric intensive care unit,57,01223217715
+paediatric day unit,58,01223257157
+john farman intensive care unit,59,01223256166
+delivery unit,60,01223217217
+postnatal,61,01223217667
+neonatal unit,62,01223217678
+antenatal,63,01223217671
+transitional care,64,01223254668
+gynaecology,65,01223257206

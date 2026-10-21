@@ -1,0 +1,77 @@
+"""
+Core utility package for NLP with Attention Models.
+Provides preprocessing, dataset loaders, metric calculations (BLEU, Jaccard, MBR),
+intelligent path resolution, automatic offline NLTK registration,
+and assignment unit test suites for Week 1 (NMT with Attention) and Week 4 (Reformer Chatbot).
+"""
+
+from .utils import (
+    ROOT_DIR,
+    UTILS_DIR,
+    NLTK_LOCAL_PATH,
+    PATH_CATALOG,
+    VOCAB_FILE,
+    VOCAB_DIR,
+    resolve_path,
+    get_dict,
+    load_json,
+    get_conversation,
+    jaccard_similarity,
+    weighted_avg_overlap,
+    bleu_score,
+    test_input_encoder_fn,
+    test_pre_attention_decoder_fn,
+    test_prepare_attention_input,
+    test_NMTAttn,
+    test_train_task,
+    test_next_symbol,
+    test_sampling_decode,
+    test_rouge1_similarity,
+    test_average_overlap,
+    test_mbr_decode,
+    test_reversible_layer_forward,
+    test_reversible_layer_reverse,
+    test_ReformerLM,
+    test_tasks,
+    nltk,
+    np,
+)
+
+from . import utils_nb
+from . import w1_unittest
+from . import w4_unittest
+
+__all__ = [
+    "ROOT_DIR",
+    "UTILS_DIR",
+    "NLTK_LOCAL_PATH",
+    "PATH_CATALOG",
+    "VOCAB_FILE",
+    "VOCAB_DIR",
+    "resolve_path",
+    "get_dict",
+    "load_json",
+    "get_conversation",
+    "jaccard_similarity",
+    "weighted_avg_overlap",
+    "bleu_score",
+    "test_input_encoder_fn",
+    "test_pre_attention_decoder_fn",
+    "test_prepare_attention_input",
+    "test_NMTAttn",
+    "test_train_task",
+    "test_next_symbol",
+    "test_sampling_decode",
+    "test_rouge1_similarity",
+    "test_average_overlap",
+    "test_mbr_decode",
+    "test_reversible_layer_forward",
+    "test_reversible_layer_reverse",
+    "test_ReformerLM",
+    "test_tasks",
+    "nltk",
+    "np",
+    "utils_nb",
+    "w1_unittest",
+    "w4_unittest",
+]
