@@ -40,7 +40,7 @@
 
 ## Table of Contents
 
-- [Repository Overview](#repository-overview)
+- [Overview](#overview)
 - [Architecture & Directory Layout](#architecture--directory-layout)
 - [Curriculum Index & Learning Path](#curriculum-index--learning-path)
   - [Pedagogical Progression & Milestones](#pedagogical-progression--milestones)
@@ -81,15 +81,12 @@
 
 ---
 
-<a id="repository-overview"></a>
+<a id="overview"></a>
 
-## Repository Overview
-
-This repository includes the complete, production-grade codebase, standardized utilities, and comprehensive theoretical curriculum for **Attention Models in NLP** (Specialization Course 4) created by [DeepLearning.AI](https://www.deeplearning.ai/) and taught by Younes Bensouda Mourri, Åukasz Kaiser, and Eddy Shyu.
+## Overview
 
 This repository includes:
 
-- **Verified Specialization Credential**: [Coursera Verified Specialization Certificate (VY569JPZ3TZE)](https://www.coursera.org/account/accomplishments/specialization/VY569JPZ3TZE)
 - **Sequential Jupyter Notebooks (`01_` to `13_`)**: 13 restructured tutorials and programming assignments styled with modern obsidian title cards, gradient section banners, and emerald badges.
 - **Dedicated Utility Package (`utils/`)**: A consolidated package providing dynamic path resolution, offline NLTK auto-registration, NLP evaluation metrics, and unit test suites.
 - **Domain-Categorized Datasets (`data/`)**: Isolated subdirectories for tabular MultiWOZ features, pre-trained weights, subword vocabularies, and text corpora.
@@ -107,106 +104,78 @@ The repository is organized into a modular, production-ready directory structure
 
 ```
 .
-â”œâ”€â”€ 01_trax_stack_semantics.ipynb                       # [Part 1] Trax stack-oriented combinators (Serial, Select, Residual)
-â”œâ”€â”€ 02_bleu_score_machine_translation_evaluation.ipynb  # [Part 1] BLEU score evaluation metric & brevity penalty
-â”œâ”€â”€ 03_neural_machine_translation_attention.ipynb       # [Part 1] Assignment 1: English-to-German NMT with Attention & MBR
-â”œâ”€â”€ 04_dot_product_and_causal_attention.ipynb           # [Part 2] Scaled dot-product affinity & causal mask mechanics
-â”œâ”€â”€ 05_transformer_decoder_architecture.ipynb           # [Part 2] Multi-head attention concatenation & decoder sublayers
-â”œâ”€â”€ 06_text_summarization_transformer.ipynb             # [Part 2] Assignment 2: CNN/DailyMail text summarization
-â”œâ”€â”€ 07_sentencepiece_and_bpe_tokenization.ipynb         # [Part 3] Byte Pair Encoding (BPE) & SentencePiece tokenizers
-â”œâ”€â”€ 08_bert_masked_language_model_loss.ipynb            # [Part 3] Self-supervised BERT Masked Language Model loss
-â”œâ”€â”€ 09_t5_text_to_text_transformer.ipynb                # [Part 3] Unified text-to-text transfer transformer primer
-â”œâ”€â”€ 10_question_answering_t5_transformer.ipynb          # [Part 3] Assignment 3: SQuAD Question Answering with T5
-â”œâ”€â”€ 11_reversible_residual_networks.ipynb               # [Part 4] Reversible Residual Networks (RevNet) without activation caching
-â”œâ”€â”€ 12_reformer_locality_sensitive_hashing.ipynb        # [Part 4] Locality Sensitive Hashing (LSH) random angular projection
-â”œâ”€â”€ 13_multi_domain_chatbot_reformer.ipynb              # [Part 4] Assignment 4: MultiWOZ task-oriented dialogue agent
-â”‚
-â”œâ”€â”€ assets/                                             # Publication-quality architectural schematics & plots
-â”‚   â”œâ”€â”€ README.md                                       # Detailed catalog of all visual figures & diagrams
-â”‚   â”œâ”€â”€ banner.png                                      # Repository header banner
-â”‚   â”œâ”€â”€ fig_01_attention_mechanism_overview.png         # Attention alignment between encoder and decoder
-â”‚   â”œâ”€â”€ fig_02_seq2seq_information_bottleneck.png       # Information bottleneck in traditional Seq2Seq
-â”‚   â”œâ”€â”€ fig_03_nmt_input_encoder.png                    # Stacked LSTM input encoder flow
-â”‚   â”œâ”€â”€ fig_04_nmt_pre_attention_decoder.png            # Pre-attention decoder LSTM
-â”‚   â”œâ”€â”€ fig_05_neural_machine_translation_model.png     # Full NMT model with attention combiner
-â”‚   â”œâ”€â”€ fig_06_scaled_dot_product_attention.png         # Scaled dot-product attention schematic
-â”‚   â”œâ”€â”€ fig_07_causal_attention_mask.png                # Lower-triangular causal attention mask
-â”‚   â”œâ”€â”€ fig_08_masked_multihead_attention.png           # Multi-head attention projections
-â”‚   â”œâ”€â”€ fig_09_transformer_decoder_detail.png           # Decoder sublayer residual normalization detail
-â”‚   â”œâ”€â”€ fig_10_transformer_decoder_feedforward.png      # Position-wise feedforward network
-â”‚   â”œâ”€â”€ fig_11_transformer_decoder_block.png            # Single Transformer decoder block
-â”‚   â”œâ”€â”€ fig_12_transformer_decoder_stack.png            # Stacked multi-layer Transformer decoder
-â”‚   â”œâ”€â”€ fig_13_transformer_encoder_decoder_architecture.png # Full Vaswani et al. Transformer architecture
-â”‚   â”œâ”€â”€ fig_14_transformer_news_summarization.png       # CNN/DailyMail news summarization sequence format
-â”‚   â”œâ”€â”€ fig_15_t5_question_answering_overview.png       # T5 text-to-text question answering pipeline
-â”‚   â”œâ”€â”€ fig_16_bert_masked_lm_loss_computation.png      # BERT masked token cross-entropy loss computation
-â”‚   â”œâ”€â”€ fig_17_full_transformer_text_to_text.png        # General text-to-text framework architecture
-â”‚   â”œâ”€â”€ fig_18_t5_encoder_block.png                     # T5 relative-position encoder block
-â”‚   â”œâ”€â”€ fig_19_colab_tpu_setup_step1.png                # TPU accelerator runtime configuration
-â”‚   â”œâ”€â”€ fig_20_colab_tpu_setup_step2.png                # High-throughput accelerator allocation
-â”‚   â”œâ”€â”€ fig_21_reversible_residual_layers.png           # RevNet dual-stream invertible equations
-â”‚   â”œâ”€â”€ fig_22_reversible_transformer_decoder.png       # Reversible Transformer decoder layer
-â”‚   â”œâ”€â”€ fig_23_reformer_efficient_architecture.jpg      # Reformer O(L log L) architecture
-â”‚   â”œâ”€â”€ fig_24_multiwoz_dialogue_chatbot.jpg            # MultiWOZ task-oriented conversational agent
-â”‚   â”œâ”€â”€ attention_lnb_figs/                             # Supplementary dot-product attention slides
-â”‚   â””â”€â”€ transformer_decoder_lnb_figs/                   # Supplementary decoder schematics
-â”‚
-â”œâ”€â”€ data/                                               # Centralized datasets, checkpoints, and corpora
-â”‚   â”œâ”€â”€ README.md                                       # Comprehensive schema & dimension catalog
-â”‚   â”œâ”€â”€ features/                                       # Tabular databases & dialog slot metadata
-â”‚   â”‚   â”œâ”€â”€ attraction_db.json / .csv                   # Cambridge attractions database (79 records)
-â”‚   â”‚   â”œâ”€â”€ hospital_db.json / .csv                     # Hospital departments database (66 records)
-â”‚   â”‚   â”œâ”€â”€ hotel_db.json / .csv                        # Hotel accommodations database (33 records)
-â”‚   â”‚   â”œâ”€â”€ police_db.json / .csv                       # Police station directory (1 record)
-â”‚   â”‚   â”œâ”€â”€ restaurant_db.json / .csv                   # Restaurant database (110 records)
-â”‚   â”‚   â”œâ”€â”€ taxi_db.json                                # Taxi vehicle attributes and phone specs
-â”‚   â”‚   â”œâ”€â”€ train_db.json / .csv                        # Train connection timetables (2,828 records)
-â”‚   â”‚   â”œâ”€â”€ ontology.json                               # MultiWOZ dialog domain ontology
-â”‚   â”‚   â”œâ”€â”€ slot_descriptions.json                      # Dialog state slot semantic descriptions
-â”‚   â”‚   â”œâ”€â”€ system_acts.json                            # System dialogue acts and allowed slot mappings
-â”‚   â”‚   â”œâ”€â”€ test_dialogues.txt                          # MultiWOZ test split dialogue IDs
-â”‚   â”‚   â”œâ”€â”€ val_dialogues.txt                           # MultiWOZ validation split dialogue IDs
-â”‚   â”‚   â””â”€â”€ dialogue_tokenization.md                    # DSTC8 slot index tokenization specification
-â”‚   â”œâ”€â”€ embeddings/                                     # Serialized weights & model checkpoints
-â”‚   â”‚   â”œâ”€â”€ reformer_chatbot_weights.pkl                # Pre-trained MultiWOZ Reformer weights (16.8 MB)
-â”‚   â”‚   â”œâ”€â”€ reformer_chatbot_weights.pkl.gz             # Compressed Reformer weights (15.2 MB)
-â”‚   â”‚   â”œâ”€â”€ chatbot_model1.pkl.gz                       # Checkpoint alias for Trax init_from_file
-â”‚   â”‚   â”œâ”€â”€ model.pkl.gz                                # Fallback Transformer checkpoint archive
-â”‚   â”‚   â”œâ”€â”€ model_squad.pkl.gz                          # Fallback T5 SQuAD checkpoint archive
-â”‚   â”‚   â”œâ”€â”€ nmt_config.gin                              # NMT LSTM model Trax Gin-configuration
-â”‚   â”‚   â””â”€â”€ reformer_config.gin                         # Reformer LSH attention Gin-configuration
-â”‚   â”œâ”€â”€ dictionaries/                                   # Subword vocabularies & SentencePiece models
-â”‚   â”‚   â”œâ”€â”€ ende_32k.subword                            # German-English 32K subwords for NMT (33.3K tokens)
-â”‚   â”‚   â”œâ”€â”€ summarize32k.subword.subwords               # CNN/DailyMail 32K subwords for summarization
-â”‚   â”‚   â”œâ”€â”€ sentencepiece.model                         # Pre-trained SentencePiece BPE tokenizer model
-â”‚   â”‚   â”œâ”€â”€ en_32k.sentencepiece                        # 32K English SentencePiece model for Reformer
-â”‚   â”‚   â”œâ”€â”€ en_32k.sentencepiece.vocab                  # SentencePiece token log-probabilities
-â”‚   â”‚   â”œâ”€â”€ en_32k.subword                              # 32K English subword vocabulary
-â”‚   â”‚   â””â”€â”€ en_8k.subword                               # 8K compact subword vocabulary
-â”‚   â””â”€â”€ corpora/                                        # Raw text corpora & offline NLTK bundles
-â”‚       â”œâ”€â”€ wmt19_src.txt                               # WMT19 English evaluation source text
-â”‚       â”œâ”€â”€ wmt19_ref.txt                               # WMT19 German human reference translation
-â”‚       â”œâ”€â”€ wmt19_can.txt                               # WMT19 German machine translation candidate
-â”‚       â”œâ”€â”€ data.txt / t5_corpus.txt                    # C4 web text sample JSON corpus
-â”‚       â”œâ”€â”€ inputs_targets_pairs_file.txt               # Unsupervised T5 span corruption pairs
-â”‚       â”œâ”€â”€ test.out                                    # SentencePiece validation stream
-â”‚       â”œâ”€â”€ cnn_dailymail/                              # CNN/DailyMail TFRecord shards
-â”‚       â”œâ”€â”€ squad/                                      # SQuAD v1.1 question answering TFRecords
-â”‚       â”œâ”€â”€ opus/                                       # OPUS Medical translation TFRecords
-â”‚       â””â”€â”€ nltk_data/                                  # Offline NLTK resources (stopwords, punkt, wordnet)
-â”‚
-â”œâ”€â”€ utils/                                              # Consolidated Python utilities & test package
-â”‚   â”œâ”€â”€ __init__.py                                     # Public API exports & package initialization
-â”‚   â”œâ”€â”€ utils.py                                        # Core preprocessing, metrics & path resolution
-â”‚   â”œâ”€â”€ utils_nb.py                                     # Backward-compatible wrapper module
-â”‚   â”œâ”€â”€ w1_unittest.py                                  # Week 1 NMT with Attention assignment unit tests
-â”‚   â”œâ”€â”€ w4_unittest.py                                  # Week 4 Reformer Chatbot assignment unit tests
-â”‚   â””â”€â”€ README.md                                       # Package architecture & API reference
-â”‚
-â”œâ”€â”€ example.txt                                         # Normalized text for BPE tokenizer training
-â”œâ”€â”€ requirements.txt                                    # Production dependencies specification
-â”œâ”€â”€ .gitignore                                          # Git ignore specifications
-â””â”€â”€ LICENSE                                             # MIT License
+├── 01_trax_stack_semantics.ipynb                       # [Part 1] Trax stack-oriented combinators (Serial, Select, Residual)
+├── 02_bleu_score_machine_translation_evaluation.ipynb  # [Part 1] BLEU score evaluation metric & brevity penalty
+├── 03_neural_machine_translation_attention.ipynb       # [Part 1] Assignment 1: English-to-German NMT with Attention & MBR
+├── 04_dot_product_and_causal_attention.ipynb           # [Part 2] Scaled dot-product affinity & causal mask mechanics
+├── 05_transformer_decoder_architecture.ipynb           # [Part 2] Multi-head attention concatenation & decoder sublayers
+├── 06_text_summarization_transformer.ipynb             # [Part 2] Assignment 2: CNN/DailyMail text summarization
+├── 07_sentencepiece_and_bpe_tokenization.ipynb         # [Part 3] Byte Pair Encoding (BPE) & SentencePiece tokenizers
+├── 08_bert_masked_language_model_loss.ipynb            # [Part 3] Self-supervised BERT Masked Language Model loss
+├── 09_t5_text_to_text_transformer.ipynb                # [Part 3] Unified text-to-text transfer transformer primer
+├── 10_question_answering_t5_transformer.ipynb          # [Part 3] Assignment 3: SQuAD Question Answering with T5
+├── 11_reversible_residual_networks.ipynb               # [Part 4] Reversible Residual Networks (RevNet) without activation caching
+├── 12_reformer_locality_sensitive_hashing.ipynb        # [Part 4] Locality Sensitive Hashing (LSH) random angular projection
+├── 13_multi_domain_chatbot_reformer.ipynb              # [Part 4] Assignment 4: MultiWOZ task-oriented dialogue agent
+│
+├── assets/                                             # Architectural schematics & plots
+│
+├── data/                                               # Centralized datasets, checkpoints, and corpora
+│   ├── README.md                                       # Comprehensive schema & dimension catalog
+│   ├── features/                                       # Tabular databases & dialog slot metadata
+│   │   ├── attraction_db.json / .csv                   # Cambridge attractions database (79 records)
+│   │   ├── hospital_db.json / .csv                     # Hospital departments database (66 records)
+│   │   ├── hotel_db.json / .csv                        # Hotel accommodations database (33 records)
+│   │   ├── police_db.json / .csv                       # Police station directory (1 record)
+│   │   ├── restaurant_db.json / .csv                   # Restaurant database (110 records)
+│   │   ├── taxi_db.json                                # Taxi vehicle attributes and phone specs
+│   │   ├── train_db.json / .csv                        # Train connection timetables (2,828 records)
+│   │   ├── ontology.json                               # MultiWOZ dialog domain ontology
+│   │   ├── slot_descriptions.json                      # Dialog state slot semantic descriptions
+│   │   ├── system_acts.json                            # System dialogue acts and allowed slot mappings
+│   │   ├── test_dialogues.txt                          # MultiWOZ test split dialogue IDs
+│   │   ├── val_dialogues.txt                           # MultiWOZ validation split dialogue IDs
+│   │   └── dialogue_tokenization.md                    # DSTC8 slot index tokenization specification
+│   ├── embeddings/                                     # Serialized weights & model checkpoints
+│   │   ├── reformer_chatbot_weights.pkl                # Pre-trained MultiWOZ Reformer weights (16.8 MB)
+│   │   ├── reformer_chatbot_weights.pkl.gz             # Compressed Reformer weights (15.2 MB)
+│   │   ├── chatbot_model1.pkl.gz                       # Checkpoint alias for Trax init_from_file
+│   │   ├── model.pkl.gz                                # Fallback Transformer checkpoint archive
+│   │   ├── model_squad.pkl.gz                          # Fallback T5 SQuAD checkpoint archive
+│   │   ├── nmt_config.gin                              # NMT LSTM model Trax Gin-configuration
+│   │   └── reformer_config.gin                         # Reformer LSH attention Gin-configuration
+│   ├── dictionaries/                                   # Subword vocabularies & SentencePiece models
+│   │   ├── ende_32k.subword                            # German-English 32K subwords for NMT (33.3K tokens)
+│   │   ├── summarize32k.subword.subwords               # CNN/DailyMail 32K subwords for summarization
+│   │   ├── sentencepiece.model                         # Pre-trained SentencePiece BPE tokenizer model
+│   │   ├── en_32k.sentencepiece                        # 32K English SentencePiece model for Reformer
+│   │   ├── en_32k.sentencepiece.vocab                  # SentencePiece token log-probabilities
+│   │   ├── en_32k.subword                              # 32K English subword vocabulary
+│   │   └── en_8k.subword                               # 8K compact subword vocabulary
+│   └── corpora/                                        # Raw text corpora & offline NLTK bundles
+│       ├── wmt19_src.txt                               # WMT19 English evaluation source text
+│       ├── wmt19_ref.txt                               # WMT19 German human reference translation
+│       ├── wmt19_can.txt                               # WMT19 German machine translation candidate
+│       ├── data.txt / t5_corpus.txt                    # C4 web text sample JSON corpus
+│       ├── inputs_targets_pairs_file.txt               # Unsupervised T5 span corruption pairs
+│       ├── test.out                                    # SentencePiece validation stream
+│       ├── cnn_dailymail/                              # CNN/DailyMail TFRecord shards
+│       ├── squad/                                      # SQuAD v1.1 question answering TFRecords
+│       ├── opus/                                       # OPUS Medical translation TFRecords
+│       └── nltk_data/                                  # Offline NLTK resources (stopwords, punkt, wordnet)
+│
+├── utils/                                              # Consolidated Python utilities & test package
+│   ├── __init__.py                                     # Public API exports & package initialization
+│   ├── utils.py                                        # Core preprocessing, metrics & path resolution
+│   ├── utils_nb.py                                     # Backward-compatible wrapper module
+│   ├── w1_unittest.py                                  # Week 1 NMT with Attention assignment unit tests
+│   ├── w4_unittest.py                                  # Week 4 Reformer Chatbot assignment unit tests
+│   └── README.md                                       # Package architecture & API reference
+│
+├── example.txt                                         # Normalized text for BPE tokenizer training
+├── requirements.txt                                    # Production dependencies specification
+├── .gitignore                                          # Git ignore specifications
+└── LICENSE                                             # MIT License
 ```
 
 ---
@@ -237,22 +206,22 @@ The repository is organized into a modular, production-ready directory structure
 
 #### Pedagogical Progression & Milestones
 
-- **Part 1 â€” Neural Machine Translation & Attention Alignment**:
+- **Part 1 — Neural Machine Translation & Attention Alignment**:
   - Overcome the Seq2Seq fixed-length representation bottleneck through dynamic, token-specific attention weighting.
   - Master Trax stack-oriented combinators (`Serial`, `Select`, `Residual`, `Parallel`) for encoder-decoder models.
   - Implement and evaluate Minimum Bayes Risk (MBR) decoding with Jaccard and ROUGE overlap utility.
   - Quantify translation quality using modified n-gram precision and brevity penalties in the BLEU metric.
-- **Part 2 â€” Multi-Head Self-Attention & Transformer Decoders**:
+- **Part 2 — Multi-Head Self-Attention & Transformer Decoders**:
   - Eliminate sequential recurrence bottlenecks via scaled dot-product attention parallelized across token positions.
   - Prevent future token lookahead using causal lower-triangular attention masks ($-\infty$ logit injection).
   - Construct multi-head projections allowing models to jointly attend to heterogeneous representation subspaces.
   - Build an end-to-end abstractive summarizer on CNN/DailyMail news corpora with position-wise feedforward networks and layer normalization.
-- **Part 3 â€” Transfer Learning, BERT & T5 Architecture**:
+- **Part 3 — Transfer Learning, BERT & T5 Architecture**:
   - Resolve out-of-vocabulary (OOV) tokens with byte-level SentencePiece subword tokenization and NFKC normalization.
   - Implement bidirectional masked language modeling (MLM) objectives with cross-entropy loss over masked sentinel positions.
   - Unify disparate NLP tasks (summarization, QA, translation) into a standardized string-to-string text transfer framework.
   - Build a closed-domain question answering pipeline on the SQuAD benchmark using relative position embeddings.
-- **Part 4 â€” Reformers, Reversible Networks & Locality Sensitive Hashing**:
+- **Part 4 — Reformers, Reversible Networks & Locality Sensitive Hashing**:
   - Mitigate quadratic time $\mathcal{O}(L^2)$ and linear depth memory $\mathcal{O}(N \cdot L \cdot d)$ bottlenecks limiting context windows.
   - Implement Reversible Residual Networks (RevNet) reconstructing backward activations analytically with $\mathcal{O}(1)$ memory.
   - Accelerate nearest-neighbor attention using Locality Sensitive Hashing (LSH) random angular projections and chunked sorting to $\mathcal{O}(L \log L)$.
@@ -310,7 +279,7 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 1.3 Encoder-Decoder Architecture with Trax Combinators
 
-- **Input Encoder Pipeline**: 
+- **Input Encoder Pipeline**:
   - Token indices pass through an embedding layer of vocabulary size $|V_{\text{src}}| = 33,300$ and embedding dimension $d_{\text{model}} = 1024$.
   - Stacked bidirectional LSTM layers process embeddings into rich sequence representations $\{h_1, \dots, h_{T_x}\}$, functioning simultaneously as Keys ($K$) and Values ($V$) for attention.
 - **Pre-Attention Decoder Pipeline**:
@@ -339,7 +308,7 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 1.4 Minimum Bayes Risk (MBR) Decoding & Translation Consensus
 
-- **Failure Modes of Greedy & Beam Search**: Greedy argmax decoding ($\hat{y}_t = \arg\max P(y_t \mid y_{<t})$) frequently settles into generic local optima, repetitive phrases, and high-frequency clichÃ©s that lack natural linguistic nuance.
+- **Failure Modes of Greedy & Beam Search**: Greedy argmax decoding ($\hat{y}_t = \arg\max P(y_t \mid y_{<t})$) frequently settles into generic local optima, repetitive phrases, and high-frequency clichés that lack natural linguistic nuance.
 - **Minimum Bayes Risk Objective**: MBR decoding generates $N$ candidate translation hypotheses $\mathcal{H} = \{y^{(1)}, \dots, y^{(N)}\}$ via stochastic temperature sampling, then selects the hypothesis $y^*$ that maximizes expected utility (consensus similarity) over all alternative hypotheses:
   $$y^* = \arg\max_{y \in \mathcal{H}} \sum_{y' \in \mathcal{H}} P(y') \, \text{Utility}(y, y')$$
 - **Utility Functions**:
@@ -484,7 +453,7 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 3.1 Open-Vocabulary Subword Tokenization (BPE & SentencePiece)
 
-- **The Out-of-Vocabulary (OOV) Dilemma**: Traditional word-level vocabularies replace unseen words with `<UNK>`, losing vital named entities and technical terms. Character-level tokenization eliminates `<UNK>` but results in 5â€“10Ã— longer sequences and loses semantic word-boundary priors.
+- **The Out-of-Vocabulary (OOV) Dilemma**: Traditional word-level vocabularies replace unseen words with `<UNK>`, losing vital named entities and technical terms. Character-level tokenization eliminates `<UNK>` but results in 5–10× longer sequences and loses semantic word-boundary priors.
 - **Byte Pair Encoding (BPE)**:
   - Initializes vocabulary with all unique base characters.
   - Iteratively counts all adjacent token pairs and merges the pair $(c_i, c_{i+1})$ with the highest empirical frequency:
@@ -519,7 +488,7 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 3.3 Unified Text-to-Text Transfer Transformer (T5)
 
-- **The Text-to-Text Unification Paradigm (Raffel et al., 2020)**: Formulates every NLP problemâ€”whether classification, regression, translation, or extractive QAâ€”as an identical text-in, text-out sequence generation task.
+- **The Text-to-Text Unification Paradigm (Raffel et al., 2020)**: Formulates every NLP problem—whether classification, regression, translation, or extractive QA—as an identical text-in, text-out sequence generation task.
   - **Machine Translation**: `"translate English to German: The weather is sunny."` $\rightarrow$ `"Das Wetter ist sonnig."`
   - **Document Classification**: `"sst2 sentence: An extraordinary achievement in cinema."` $\rightarrow$ `"positive"`
   - **Question Answering**: `"question: Where is the Louvre? context: The Louvre is a museum in Paris."` $\rightarrow$ `"Paris"`
@@ -634,15 +603,16 @@ All shared helper functions, offline dataset loaders, metric calculators, and as
 
 ```
 utils/
-â”œâ”€â”€ __init__.py        # Public API exports & package initialization
-â”œâ”€â”€ utils.py           # Core implementation engine, path resolver & NLP helpers
-â”œâ”€â”€ utils_nb.py        # Backward-compatibility alias forwarding utils.py
-â”œâ”€â”€ w1_unittest.py     # Week 1 NMT with Attention assignment unit tests
-â”œâ”€â”€ w4_unittest.py     # Week 4 Reformer Chatbot assignment unit tests
-â””â”€â”€ README.md          # Package architecture & API reference
+├── __init__.py        # Public API exports & package initialization
+├── utils.py           # Core implementation engine, path resolver & NLP helpers
+├── utils_nb.py        # Backward-compatibility alias forwarding utils.py
+├── w1_unittest.py     # Week 1 NMT with Attention assignment unit tests
+├── w4_unittest.py     # Week 4 Reformer Chatbot assignment unit tests
+└── README.md          # Package architecture & API reference
 ```
 
 ### Key Capabilities
+
 - **`resolve_path(filepath)`**: Dynamically maps relative file paths to canonical `data/features`, `data/embeddings`, `data/dictionaries`, or `data/corpora` locations.
 - **Offline NLTK Registration**: Automatically adds `data/corpora/nltk_data` to `nltk.data.path` at index 0.
 - **NLP Metrics**: Built-in implementations for `bleu_score`, `jaccard_similarity`, and `weighted_avg_overlap`.
@@ -658,6 +628,7 @@ utils/
 <a id="1-clone-the-repository"></a>
 
 ### 1. Clone the Repository
+
 ```bash
 git clone https://github.com/mohd-faizy/nlp-attention-model.git
 cd nlp-attention-model
@@ -666,6 +637,7 @@ cd nlp-attention-model
 <a id="2-configure-virtual-environment"></a>
 
 ### 2. Configure Virtual Environment
+
 ```bash
 # Create virtual environment
 python -m venv .venv
@@ -680,6 +652,7 @@ source .venv/bin/activate
 <a id="3-install-package-dependencies"></a>
 
 ### 3. Install Package Dependencies
+
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
@@ -688,7 +661,9 @@ pip install -r requirements.txt
 <a id="4-offline-nltk-execution"></a>
 
 ### 4. Offline NLTK Execution
+
 All required NLTK tokenizers, punkt models, stopwords, and WordNet assets are pre-bundled in `data/corpora/nltk_data/`. The `utils` package automatically registers this local directory:
+
 ```python
 from utils import nltk
 
@@ -699,6 +674,7 @@ tokens = nltk.word_tokenize("Hello world!")
 <a id="5-launch-jupyter-environment"></a>
 
 ### 5. Launch Jupyter Environment
+
 ```bash
 jupyter lab
 # or
@@ -725,27 +701,21 @@ jupyter notebook
 
 ---
 
-<a id="license"></a>
+## 📄 License
 
-## License
-
-This project is licensed under the [MIT License](LICENSE) - see the LICENSE file for details. Course educational materials, datasets, and lecture slides are copyrighted by [DeepLearning.AI](https://www.deeplearning.ai/).
+This repository is licensed under the **MIT License**. See the [`LICENSE`](LICENSE) file for complete details.
 
 ---
 
-<a id="connect-with-me"></a>
-
-## Connect with Me
+## 🔗 Connect with Me
 
 <div align="center">
-  <a href="https://linkedin.com/in/mohd-faizy">
-    <img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn">
-  </a>
-  <a href="https://github.com/mohd-faizy">
-    <img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" alt="GitHub">
-  </a>
-  <a href="mailto:ifaizymohd@gmail.com">
-    <img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Email">
-  </a>
-</div>
 
+[![Portfolio](https://img.shields.io/badge/Portfolio-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://mohdfaizy.vercel.app)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/mohd-faizy/)
+[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/mohd-faizy)
+[![Credly](https://img.shields.io/badge/Credly-FF6B00?style=for-the-badge&logo=credly&logoColor=white)](https://www.credly.com/users/mohd-faizy)
+[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/F4izy)
+[![Stack Exchange](https://img.shields.io/badge/Stack_Exchange-1E5397?style=for-the-badge&logo=stack-exchange&logoColor=white)](https://ai.stackexchange.com/users/36737/faizy)
+
+</div>
