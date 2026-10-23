@@ -75,7 +75,6 @@
   - [3. Install Package Dependencies](#3-install-package-dependencies)
   - [4. Offline NLTK Execution](#4-offline-nltk-execution)
   - [5. Launch Jupyter Environment](#5-launch-jupyter-environment)
-- [Certificate & Specialization Credential](#certificate--specialization-credential)
 - [License](#license)
 - [Connect with Me](#connect-with-me)
 
@@ -680,24 +679,6 @@ jupyter lab
 # or
 jupyter notebook
 ```
-
----
-
-<a id="certificate--specialization-credential"></a>
-<a id="certificate-specialization-credential"></a>
-
-## Certificate & Specialization Credential
-
-<p align="center">
-  <a href="https://www.coursera.org/account/accomplishments/specialization/VY569JPZ3TZE">
-    <img src="https://img.shields.io/badge/Coursera-Verified%20Specialization%20(VY569JPZ3TZE)-0056D2?style=for-the-badge&logo=coursera&logoColor=white" alt="Coursera Verified Specialization">
-  </a>
-</p>
-
-- **Specialization**: Natural Language Processing Specialization
-- **Issuing Organization**: [DeepLearning.AI](https://www.deeplearning.ai/) & [Coursera](https://www.coursera.org/)
-- **Credential Identifier**: `VY569JPZ3TZE`
-- **Official Verification Link**: [Coursera | Online Courses & Credentials From Top Educators. Join for Free | Coursera](https://www.coursera.org/account/accomplishments/specialization/VY569JPZ3TZE)
 
 ---
 
