@@ -673,13 +673,6 @@ tokens = nltk.word_tokenize("Hello world!")
 
 <a id="5-launch-jupyter-environment"></a>
 
-### 5. Launch Jupyter Environment
-
-```bash
-jupyter lab
-# or
-jupyter notebook
-```
 
 ---
 
