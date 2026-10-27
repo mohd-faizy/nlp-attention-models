@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
   <img src="assets/banner.png" width="750" alt="Natural Language Processing with Attention Models Banner">
 </div>
 
@@ -242,11 +242,27 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 1.1 The Information Bottleneck in Sequence-to-Sequence Models
 
-- **Fixed-Length Context Representation**: In standard recurrent Seq2Seq architectures, an input encoder compresses an arbitrary-length source sequence $(x_1, \dots, x_{T_x})$ into a single fixed-dimensional context vector $v$:
-  $$h_t = \text{LSTM}_{\text{enc}}(x_t, h_{t-1})$$
-  $$v = h_{T_x}$$
-- **Information Bottleneck Phenomenon**: Forcing an entire sentence into a static vector $v \in \mathbb{R}^d$ creates a severe information bottleneck. As sentence length surpasses 20 words, earlier tokens suffer exponential gradient decay and their semantic contribution to $v$ diminishes significantly.
-- **Degradation Curve**: Empirical translation quality (measured by BLEU) drops steeply on complex compound sentences, long clauses, and documents with inverted word orders.
+- **Fixed-Length Context Representation**:
+  - In standard recurrent sequence-to-sequence (Seq2Seq) architectures (Sutskever et al., Cho et al.), an input recurrent encoder compresses an arbitrary-length source sequence $(x_1, \dots, x_{T_x})$ into a single fixed-dimensional context vector $v$:
+    $$h_t = \text{LSTM}_{\text{enc}}(x_t, h_{t-1})$$
+    $$v = h_{T_x}$$
+  - The entire target translation sequence $(y_1, \dots, y_{T_y})$ is generated conditioned solely on this static summary state $v$:
+    $$s_t = \text{LSTM}_{\text{dec}}(y_{t-1}, s_{t-1}, v)$$
+- **The Information Bottleneck Phenomenon**:
+  - Compressing a complex sentence with intricate clauses, multiple entities, and nuanced qualifiers into a fixed vector $v \in \mathbb{R}^d$ forces an extreme compression ratio.
+  - While information density increases linearly with sentence length $T_x$, the informational capacity of $v$ remains strictly constant ($d$).
+- **Recurrent Gradient Decay & Vanishing Signals**:
+  - During Backpropagation Through Time (BPTT), gradients must propagate backward across all time steps via repeated Jacobian matrix multiplications:
+    $$\frac{\partial h_{T_x}}{\partial h_1} = \prod_{t=2}^{T_x} \frac{\partial h_t}{\partial h_{t-1}} = \prod_{t=2}^{T_x} W_{hh}^\top \operatorname{diag}\left(1 - \tanh^2(\dots)\right)$$
+  - Even with gating mechanisms in LSTMs or GRUs, the gradient signal decays over long sequences ($T_x > 20$), causing early source tokens to exert negligible influence on target generation.
+- **Asymmetric Representation & Recency Bias**:
+  - In unidirectional recurrent encoders, the terminal hidden state $h_{T_x}$ disproportionately reflects the most recently observed tokens at the end of the sentence.
+  - Salient introductory subjects, main verbs, and framing clauses located early in the sentence are attenuated.
+- **Lack of Explicit Word Alignment & Relational Memory**:
+  - Standard Seq2Seq models lack an internal addressing mechanism to cross-reference specific source tokens during decoding.
+  - The decoder must guess alignments implicitly, which fails when languages exhibit structural inversions (such as English Subject-Verb-Object vs. German Subject-Object-Verb or subordinate clause verb-final placement).
+- **Empirical Degradation Curve**:
+  - Empirical translation quality (measured by BLEU score) exhibits a steep downward trajectory as sentence length surpasses 20–30 words, characterized by hallucinations, omitted modifiers, and premature termination.
 
 <p align="center">
   <img src="assets/fig_02_seq2seq_information_bottleneck.png" alt="Seq2Seq Bottleneck" width="60%">
@@ -256,19 +272,33 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 1.2 Attention Alignment & Dynamic Context Weighting
 
-- **Dynamic Token-Specific Context Vectors**: Rather than relying on a static summary vector $v$, the attention mechanism computes a customized context vector $c_i$ for each decoder step $i$ as a weighted linear combination of all encoder hidden states $\{h_j\}_{j=1}^{T_x}$:
-  $$c_i = \sum_{j=1}^{T_x} \alpha_{ij} h_j$$
-- **Softmax Alignment Probability Simplex**: The scalar alignment weight $\alpha_{ij}$ quantifies the semantic relevance between decoder hidden state $s_{i-1}$ and encoder annotation $h_j$:
-  $$\alpha_{ij} = \frac{\exp(e_{ij})}{\sum_{k=1}^{T_x} \exp(e_{ik})}, \quad \sum_{j=1}^{T_x} \alpha_{ij} = 1$$
-- **Score Formulations Comparison**:
-  - **Additive Attention (Bahdanau et al., 2014)**:
+- **Dynamic Token-Specific Context Vectors**:
+  - Rather than compressing the entire input into a single static vector $v$, attention computes a customized, time-varying context vector $c_i$ for each decoder step $i$ as a weighted linear combination of all encoder annotations $\{h_j\}_{j=1}^{T_x}$:
+    $$c_i = \sum_{j=1}^{T_x} \alpha_{ij} h_j$$
+  - Every target token dynamically "attends" to the source tokens most relevant to its emission.
+- **Softmax Alignment Probability Simplex**:
+  - The scalar alignment weight $\alpha_{ij}$ quantifies the semantic affinity between the preceding decoder hidden state $s_{i-1}$ and encoder hidden state $h_j$:
+    $$\alpha_{ij} = \frac{\exp(e_{ij})}{\sum_{k=1}^{T_x} \exp(e_{ik})}, \quad \sum_{j=1}^{T_x} \alpha_{ij} = 1, \quad \alpha_{ij} \in [0, 1]$$
+  - The alignment vector $\boldsymbol{\alpha}_i = [\alpha_{i1}, \dots, \alpha_{i T_x}]$ resides on a probability simplex, providing a normalized distribution over source tokens.
+- **Alignment Score Formulations**:
+  - **Additive / Concat Attention (Bahdanau et al., 2014)**:
     $$e_{ij} = v_a^\top \tanh(W_a s_{i-1} + U_a h_j)$$
-    - Uses a multi-layer perceptron with non-linear $\tanh$ activation to score state compatibility.
-    - Highly expressive but computationally demanding due to intermediate projection matrices $W_a$ and $U_a$.
-  - **Scaled Dot-Product / Multiplicative Attention (Luong et al., 2015)**:
-    $$e_{ij} = \frac{s_{i-1}^\top W_a h_j}{\sqrt{d_k}}$$
-    - Directly projects states into a shared space and computes bilinear dot products.
-    - Optimized for matrix hardware accelerator operations (BLAS / GPU / TPU cores).
+    - Employs a single-hidden-layer feedforward network with learnable parameters $v_a \in \mathbb{R}^d$, $W_a \in \mathbb{R}^{d \times d_{\text{dec}}}$, and $U_a \in \mathbb{R}^{d \times d_{\text{enc}}}$.
+    - Non-linear $\tanh$ activation models complex non-linear interactions, but requires computing separate matrix projections for each step.
+  - **Multiplicative / Scaled Dot-Product Attention (Luong et al., 2015)**:
+    $$e_{ij} = \frac{s_{i-1}^\top W_a h_j}{\sqrt{d_k}} \quad \text{or} \quad e_{ij} = \frac{s_{i-1}^\top h_j}{\sqrt{d_k}} \quad (\text{when } d_{\text{dec}} = d_{\text{enc}})$$
+    - Evaluates bilinear state compatibility via fast dot-product operations optimized for modern GPU/TPU BLAS engines.
+- **Attentional Hidden State & Token Emission**:
+  - The context vector $c_i$ is concatenated with the current decoder state $s_i$ and projected through a non-linear layer to produce the attentional hidden state $\tilde{s}_i$:
+    $$\tilde{s}_i = \tanh\left(W_c [c_i; s_i] + b_c\right)$$
+  - Target word probabilities are computed via a vocabulary classification projection:
+    $$P(y_i \mid y_{<i}, x) = \operatorname{softmax}\left(W_s \tilde{s}_i + b_s\right)$$
+- **Soft Attention vs. Hard Attention**:
+  - **Soft Attention (Differentiable)**: Computes an expectation over all hidden states via softmax. The entire model remains smooth, continuous, and trainable with standard backpropagation.
+  - **Hard Attention (Stochastic)**: Treats attention as a discrete decision variable $j \sim \operatorname{Multinomial}(\boldsymbol{\alpha}_i)$, selecting a single source token. Non-differentiable; requires reinforcement learning (REINFORCE) or variational sampling to train.
+- **Interpretability & Attention Heatmaps**:
+  - Alignment weights form a $T_y \times T_x$ matrix whose visualization exposes the model's internal cross-lingual reasoning.
+  - Off-diagonal clusters highlight grammatical transpositions, verb-object reordering, and multi-word idiomatic alignments.
 
 <p align="center">
   <img src="assets/fig_01_attention_mechanism_overview.png" alt="Attention Mechanism Overview" width="70%">
@@ -278,20 +308,29 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 1.3 Encoder-Decoder Architecture with Trax Combinators
 
+- **Pure Function Stack Semantics**:
+  - Trax models neural architectures as pure mathematical functions operating on a stack of immutable tensors: `(tensor_1, tensor_2, ...) -> (result_1, result_2, ...)`.
+  - Layers declare exact input counts (`n_in`) and output counts (`n_out`), eliminating hidden side-effects and ensuring deterministic computational execution.
+- **Core Trax Combinators**:
+  - `tl.Serial(...)`: Sequentially composes layers, feeding the output stack of each stage as inputs to the subsequent stage.
+  - `tl.Select(indices)`: Reorganizes, copies, or prunes elements on the execution stack without memory reallocations (e.g., `tl.Select([0, 1, 0, 1])` clones both inputs).
+  - `tl.Residual(...)`: Pushes the current tensor to stack memory, computes a sublayer transformation, and sums input with output ($y = x + F(x)$).
+  - `tl.Parallel(...)`: Executes distinct layer branches concurrently over separate partitions of the stack.
+  - `tl.Branch(...)`: Replicates the incoming stack tensor and feeds copies into separate concurrent pipelines.
 - **Input Encoder Pipeline**:
-  - Token indices pass through an embedding layer of vocabulary size $|V_{\text{src}}| = 33,300$ and embedding dimension $d_{\text{model}} = 1024$.
-  - Stacked bidirectional LSTM layers process embeddings into rich sequence representations $\{h_1, \dots, h_{T_x}\}$, functioning simultaneously as Keys ($K$) and Values ($V$) for attention.
-- **Pre-Attention Decoder Pipeline**:
-  - Shift-Right Layer (`tl.ShiftRight(1)`) prepends the start-of-sequence delimiter (`<SOS>`) to target tokens for Teacher Forcing during training.
-  - Target embeddings pass through a decoder LSTM layer to produce Query vectors ($Q = s_{i-1}$).
-- **Attention Combiner & Selection**:
-  - `tl.Select([0, 1, 0, 1])` duplicates input and decoder tensors across execution streams.
-  - `tl.Parallel` executes encoder and pre-attention decoder streams simultaneously.
-  - `tl.PrepareAttentionInput` constructs standardized query, key, value, and mask tensors.
-  - `tl.PureAttention` performs attention routing and adds residual connections via `tl.Add`.
-- **Output Projection & Loss**:
-  - Context and decoder activations pass through final LSTM layers and a dense classification head projecting to $|V_{\text{tgt}}|$.
-  - `tl.LogSoftmax` outputs log-probabilities evaluated by Cross-Entropy loss.
+  - Source tokens are embedded via `tl.Embedding(vocab_size=33300, d_feature=1024)`.
+  - Stacked Bidirectional LSTM layers (`tl.Bidirectional(tl.LSTM(n_units=512))`) process tokens forward and backward, producing rich annotations $\{h_1, \dots, h_{T_x}\}$ that serve simultaneously as Keys ($K$) and Values ($V$) for the attention layer.
+- **Pre-Attention Decoder & Teacher Forcing**:
+  - Target tokens are right-shifted by one position using `tl.ShiftRight(mode='train')`, prepending the start-of-sequence delimiter (`<SOS>`) and masking the final token.
+  - This guarantees causal conditioning during training (Teacher Forcing), enabling full-batch parallel evaluation without sequential autoregressive step loops.
+  - Embedded target tokens pass through unidirectional LSTM layers to produce Query vectors ($Q = s_{i-1}$).
+- **Attention Fusion & Combiner Operations**:
+  - `tl.Select([0, 1, 0, 1])` routes encoder keys/values and decoder queries into `tl.PrepareAttentionInput`.
+  - `tl.PureAttention()` calculates scaled dot-product attention routing between queries and keys, weighting value vectors.
+  - Residual connections are established via `tl.Add()`.
+- **Output Projection & Cross-Entropy Loss**:
+  - Concatenated context and decoder representations pass through a dense linear head projecting to the German target vocabulary dimension $|V_{\text{tgt}}| = 33,300$.
+  - `tl.LogSoftmax()` outputs normalized log-probabilities evaluated by Cross-Entropy loss with target padding masks.
 
 <p align="center">
   <img src="assets/fig_03_nmt_input_encoder.png" alt="NMT Input Encoder" width="45%">
@@ -307,27 +346,60 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 1.4 Minimum Bayes Risk (MBR) Decoding & Translation Consensus
 
-- **Failure Modes of Greedy & Beam Search**: Greedy argmax decoding ($\hat{y}_t = \arg\max P(y_t \mid y_{<t})$) frequently settles into generic local optima, repetitive phrases, and high-frequency clichés that lack natural linguistic nuance.
-- **Minimum Bayes Risk Objective**: MBR decoding generates $N$ candidate translation hypotheses $\mathcal{H} = \{y^{(1)}, \dots, y^{(N)}\}$ via stochastic temperature sampling, then selects the hypothesis $y^*$ that maximizes expected utility (consensus similarity) over all alternative hypotheses:
-  $$y^* = \arg\max_{y \in \mathcal{H}} \sum_{y' \in \mathcal{H}} P(y') \, \text{Utility}(y, y')$$
-- **Utility Functions**:
-  - **Jaccard Token Overlap**:
+- **Pathologies of Greedy & Beam Search Decoding**:
+  - **Greedy Decoding ($\hat{y}_t = \arg\max P(y_t \mid y_{<t})$)**: Locally optimal token selection frequently leads to irreversible generic pathways, repetitive loops, and brittle completions.
+  - **Beam Search**: Maximizes joint sequence probability $\arg\max \prod_{t=1}^T P(y_t \mid y_{<t})$, but suffers from length bias and a strong preference for generic, high-frequency clichés that lack natural linguistic specificity.
+- **The Decision-Theoretic Minimum Bayes Risk Objective**:
+  - In statistical decision theory, MBR selects the hypothesis $y^*$ that minimizes expected loss (or maximizes expected utility $\mathcal{U}$) under the model's true posterior distribution:
+    $$y^* = \arg\max_{y \in \mathcal{H}} \mathbb{E}_{y' \sim P(y' \mid x)} \left[ \mathcal{U}(y, y') \right]$$
+  - Given an empirically sampled hypothesis set $\mathcal{H} = \{y^{(1)}, y^{(2)}, \dots, y^{(N)}\}$:
+    $$y^* = \arg\max_{y \in \mathcal{H}} \sum_{y' \in \mathcal{H}} P(y' \mid x) \, \mathcal{U}(y, y')$$
+- **Stochastic Candidate Generation via Temperature Sampling**:
+  - Generate $N$ diverse candidate translations ($N \in [10, 64]$) using stochastic temperature-scaled decoding:
+    $$P_\tau(y_t = w \mid y_{<t}) = \frac{\exp(z_w / \tau)}{\sum_{v \in V} \exp(z_v / \tau)}$$
+  - Temperature $\tau \in [0.5, 0.8]$ balances exploration and lexical correctness, generating rich variations while avoiding degenerate tails.
+- **Nucleus (Top-$p$) and Top-$k$ Truncation**:
+  - Restricts candidate sampling to the smallest set of tokens whose cumulative probability exceeds $p$ ($\sum_{w \in V^{(p)}} P(w) \ge p$) or top $k$ items, eliminating low-probability hallucinations before evaluating consensus.
+- **Mathematical Utility Functions**:
+  - **Jaccard Token Overlap Utility**:
     $$\text{Jaccard}(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
-  - **ROUGE-1 Unigram Recall**:
+    Measures set-theoretic lexical intersection over union, penalizing candidates containing aberrant non-shared tokens.
+  - **ROUGE-1 Unigram Recall Utility**:
     $$\text{ROUGE-1}(A, B) = \frac{\sum_{\text{tok} \in A} \min(\text{count}_A(\text{tok}), \text{count}_B(\text{tok}))}{|A|}$$
-- **Empirical Consensus Selection**: The candidate exhibiting the highest weighted average overlap represents the centroid translation, maximizing semantic reliability and minimizing translation risk.
+    Evaluates multiset n-gram precision and recall, rewarding candidates that retain core content words.
+- **Pairwise Consensus Matrix & Medoid Selection**:
+  - Computes the symmetric $N \times N$ similarity matrix $S_{ab} = \mathcal{U}(y^{(a)}, y^{(b)})$.
+  - The aggregate score for hypothesis $a$ is its average utility with all peers:
+    $$\text{Score}(y^{(a)}) = \frac{1}{N} \sum_{b=1}^N S_{ab}$$
+  - The candidate with the highest average similarity represents the semantic medoid (centroid) of the distribution, filtering out idiosyncratic hallucinations and minimizing translation risk.
 
 <a id="15-machine-translation-evaluation-with-the-bleu-metric"></a>
 
 #### 1.5 Machine Translation Evaluation with the BLEU Metric
 
-- **Modified N-Gram Precision ($p_n$)**: Rather than counting raw candidate n-gram matches, BLEU clips matching counts by the maximum occurrences found in any reference translation, preventing repetitive spam generation (e.g., `"the the the the"`):
-  $$p_n = \frac{\sum_{C \in \{\text{cand}\}} \sum_{n\text{-gram} \in C} \text{Count}_{\text{clip}}(n\text{-gram})}{\sum_{C \in \{\text{cand}\}} \sum_{n\text{-gram} \in C} \text{Count}(n\text{-gram})}$$
-- **Brevity Penalty (BP)**: Punishes candidates whose length $c$ is shorter than reference length $r$:
-  $$\text{BP} = \begin{cases} 1 & \text{if } c > r \\ \exp\left(1 - \frac{r}{c}\right) & \text{if } c \le r \end{cases}$$
-- **Geometric Mean Aggregation**:
-  $$\text{BLEU} = \text{BP} \cdot \exp\left( \sum_{n=1}^N w_n \log p_n \right)$$
-  - Typically evaluated with uniform weights $w_n = 1/4$ for unigrams, bigrams, trigrams, and 4-grams ($N=4$).
+- **Modified N-Gram Precision ($p_n$)**:
+  - Standard precision rewards repetitive hallucinated words (e.g., candidate `"the the the the the"` scoring 100% precision against a reference containing `"the"`).
+  - Modified n-gram precision clips the count of each candidate n-gram to the maximum count observed in any reference translation:
+    $$\text{Count}_{\text{clip}}(n\text{-gram}) = \min\left( \text{Count}_{\text{cand}}(n\text{-gram}), \max_{\text{ref} \in \mathcal{R}} \text{Count}_{\text{ref}}(n\text{-gram}) \right)$$
+    $$p_n = \frac{\sum_{C \in \{\text{cand}\}} \sum_{w \in C} \text{Count}_{\text{clip}}(w)}{\sum_{C \in \{\text{cand}\}} \sum_{w \in C} \text{Count}(w)}$$
+- **Brevity Penalty (BP)**:
+  - Without length penalization, very short candidate outputs (e.g., a single matched word `"the"`) could achieve $p_1 = 1.0$.
+  - The Brevity Penalty explicitly penalizes candidate translations whose word length $c$ is strictly shorter than the effective reference length $r$:
+    $$\text{BP} = \begin{cases} 1 & \text{if } c > r \\ \exp\left(1 - \frac{r}{c}\right) & \text{if } c \le r \end{cases}$$
+- **Geometric Mean Formulation**:
+  - Aggregates modified n-gram precisions using a weighted geometric mean (typically $N=4$ with uniform weights $w_n = 1/4$):
+    $$\text{BLEU} = \text{BP} \cdot \exp\left( \sum_{n=1}^N w_n \log p_n \right)$$
+  - The geometric mean enforces strict balance across all orders: if any single $p_n = 0$, the aggregate BLEU score drops to 0.
+- **Smoothing Techniques for Short Sentences**:
+  - In sentence-level evaluation, higher-order n-grams ($p_3, p_4$) frequently evaluate to 0 due to short sentence lengths.
+  - Additive smoothing (Chen & Cherry, 2014) replaces zero counts with small fractional values (e.g., $\epsilon = 0.1$) or floor functions to prevent metric collapse.
+- **Corpus-Level vs. Sentence-Level Evaluation**:
+  - **Sentence BLEU**: Averages individual BLEU scores across sentences; sensitive to sparse matches and zero counts.
+  - **Corpus BLEU (Standard Benchmark Metric)**: Sums clipped n-gram counts and candidate/reference lengths across the entire test set before computing precision and BP, producing stable, robust evaluations.
+- **Inherent Limitations of BLEU**:
+  - Purely lexical: Penalizes legitimate synonyms, paraphrases, and morphological derivations that convey identical semantics.
+  - Insensitive to grammatical role reversals if lexical n-grams match (e.g., swapping subject and object).
+  - Motivates neural and embedding-based evaluation metrics (e.g., METEOR, BERTScore, COMET).
 
 ---
 
@@ -341,9 +413,29 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 2.1 Sequential Recurrence vs. Parallel Self-Attention
 
-- **Recurrence Time-Step Dependency**: Recurrent architectures compute hidden states sequentially ($h_t = f(h_{t-1}, x_t)$). Computing step $t$ strictly requires step $t-1$, which enforces an unavoidable $\mathcal{O}(L)$ sequential computation path across sequence length $L$.
-- **The Self-Attention Revolution (Vaswani et al., 2017)**: The Transformer completely eliminates recurrence in favor of self-attention. Every token directly attends to every other token in $\mathcal{O}(1)$ sequential operations, unlocking massively parallel distributed matrix operations across GPU/TPU clusters.
-- **Maximum Path Length**: Shortens the maximum gradient propagation distance between any two input positions to $\mathcal{O}(1)$, eliminating temporal vanishing gradients entirely.
+- **The Recurrence Serialization Bottleneck**:
+  - Recurrent neural networks (RNNs, LSTMs, GRUs) compute representations sequentially along the time dimension: $h_t = f(h_{t-1}, x_t)$.
+  - Generating $h_t$ strictly requires completion of $h_{t-1}$, creating an unavoidable $\mathcal{O}(L)$ sequential dependency that prevents intra-sequence parallelization on modern GPU/TPU hardware.
+- **Self-Attention Mechanism (Vaswani et al., 2017)**:
+  - Completely replaces recurrent steps with direct, pairwise dot-product comparisons across all token positions simultaneously.
+  - Entire sequences of length $L$ are ingested and processed in parallel in $\mathcal{O}(1)$ sequential execution steps.
+- **Computational Complexity & Path Length Comparison**:
+  | Layer Type | Computational Complexity per Layer | Sequential Operations | Maximum Path Length |
+  | :--- | :--- | :--- | :--- |
+  | **Recurrent (LSTM)** | $\mathcal{O}(L \cdot d^2)$ | $\mathcal{O}(L)$ | $\mathcal{O}(L)$ |
+  | **Convolutional** | $\mathcal{O}(k \cdot L \cdot d^2)$ | $\mathcal{O}(1)$ | $\mathcal{O}(\log_k L)$ |
+  | **Self-Attention** | $\mathcal{O}(L^2 \cdot d)$ | $\mathcal{O}(1)$ | $\mathcal{O}(1)$ |
+- **Direct Gradient Propagation Highways**:
+  - In self-attention, the maximum path length between any two arbitrary token positions $(i, j)$ is exactly $\mathcal{O}(1)$.
+  - Eliminates exponential gradient attenuation across time, enabling effective modeling of ultra-long-range dependencies.
+- **Permutation Equivariance & The Necessity of Positional Encodings**:
+  - Dot-product self-attention is permutation-equivariant: shuffling the input token positions simply shuffles output representations with zero structural penalty.
+  - To inject sequential word order, explicit positional encodings $PE \in \mathbb{R}^{L \times d_{\text{model}}}$ must be added to input embeddings:
+    $$X_{\text{input}} = \text{Embedding}(X) + PE$$
+- **Sinusoidal Positional Encoding Mechanics**:
+  - Continuous sinusoidal functions across geometrical frequencies:
+    $$PE_{(pos, 2i)} = \sin\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right), \quad PE_{(pos, 2i+1)} = \cos\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)$$
+  - Leverages trigonometric angle-addition theorems: for any fixed offset $k$, $PE_{pos+k}$ is a linear projection of $PE_{pos}$, allowing the model to readily attend to relative positional offsets.
 
 <p align="center">
   <img src="assets/fig_13_transformer_encoder_decoder_architecture.png" alt="Transformer Architecture" width="55%">
@@ -353,21 +445,30 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 2.2 Scaled Dot-Product Attention Mechanics & Variance Scaling
 
-- **Attention Matrix Formulation**: Given packed query matrix $Q \in \mathbb{R}^{L_Q \times d_k}$, key matrix $K \in \mathbb{R}^{L_K \times d_k}$, and value matrix $V \in \mathbb{R}^{L_V \times d_v}$:
-  $$\text{Attention}(Q, K, V) = \text{Softmax}\left( \frac{Q K^\top}{\sqrt{d_k}} + M \right) V$$
-- **Geometric Semantics of Q, K, and V**:
-  - **Query ($Q$)**: What the current token position is looking for.
-  - **Key ($K$)**: What kind of information each token contains.
-  - **Value ($V$)**: The actual content payload delivered when a match occurs.
-- **Mathematical Derivation of $\frac{1}{\sqrt{d_k}}$ Scaling Factor**:
-  - Assume vector components $q_i, k_i$ are independent random variables with zero mean and unit variance: $\mathbb{E}[q_i] = 0$, $\text{Var}(q_i) = 1$.
-  - The scalar dot product is $q \cdot k = \sum_{i=1}^{d_k} q_i k_i$.
-  - Expected value: $\mathbb{E}[q \cdot k] = \sum_{i=1}^{d_k} \mathbb{E}[q_i]\mathbb{E}[k_i] = 0$.
-  - Variance:
-    $$\text{Var}(q \cdot k) = \sum_{i=1}^{d_k} \text{Var}(q_i k_i) = \sum_{i=1}^{d_k} \left( \mathbb{E}[q_i^2]\mathbb{E}[k_i^2] - (\mathbb{E}[q_i]\mathbb{E}[k_i])^2 \right) = \sum_{i=1}^{d_k} (1 \cdot 1 - 0) = d_k$$
-  - For large $d_k$ (e.g., $d_k = 64$ or $128$), dot products grow to magnitudes proportional to $\sqrt{d_k} \approx 8 - 11$.
-  - Pushing large values into $\text{Softmax}$ concentrates all probability mass onto a single token, resulting in near-zero gradients $\frac{\partial \text{Softmax}_i}{\partial z_j} \approx 0$ that stall gradient descent.
-  - Dividing by $\sqrt{d_k}$ normalizes variance strictly back to $1.0$, preserving healthy gradient flow.
+- **Matrix Formulation of Attention**:
+  - Given packed query matrix $Q \in \mathbb{R}^{L_Q \times d_k}$, key matrix $K \in \mathbb{R}^{L_K \times d_k}$, and value matrix $V \in \mathbb{R}^{L_V \times d_v}$:
+    $$\text{Attention}(Q, K, V) = \operatorname{softmax}\left( \frac{Q K^\top}{\sqrt{d_k}} + M \right) V$$
+- **Information Retrieval Semantics ($Q, K, V$)**:
+  - **Query ($Q$)**: The target probe vector representing the current token's search intent.
+  - **Key ($K$)**: The indexing descriptor vector exposed by every candidate token in the sequence.
+  - **Value ($V$)**: The substantive contextual representation retrieved and aggregated when queries match keys.
+- **Rigorous Mathematical Derivation of the $\frac{1}{\sqrt{d_k}}$ Scale Factor**:
+  - Assume query and key components $q_i, k_i$ are independent, identically distributed (i.i.d.) random variables with zero mean and unit variance: $\mathbb{E}[q_i] = \mathbb{E}[k_i] = 0$, $\text{Var}(q_i) = \text{Var}(k_i) = 1$.
+  - The scalar dot product of two vectors is:
+    $$z = q \cdot k = \sum_{i=1}^{d_k} q_i k_i$$
+  - The expectation of the product is:
+    $$\mathbb{E}[z] = \sum_{i=1}^{d_k} \mathbb{E}[q_i]\mathbb{E}[k_i] = 0$$
+  - The variance of each term $q_i k_i$ is:
+    $$\text{Var}(q_i k_i) = \mathbb{E}[q_i^2 k_i^2] - (\mathbb{E}[q_i k_i])^2 = \mathbb{E}[q_i^2]\mathbb{E}[k_i^2] - 0 = 1 \cdot 1 = 1$$
+  - Since components are independent, variance sums linearly:
+    $$\text{Var}(z) = \sum_{i=1}^{d_k} \text{Var}(q_i k_i) = \sum_{i=1}^{d_k} 1 = d_k, \quad \sigma_z = \sqrt{d_k}$$
+- **Softmax Saturation & Vanishing Gradients**:
+  - For standard projection dimensions (e.g., $d_k = 64 \implies \sqrt{d_k} = 8$, $d_k = 128 \implies \sqrt{d_k} \approx 11.3$), unscaled dot products grow large in magnitude.
+  - In regions where $|z| \gg 1$, the softmax function saturates with extreme logits: $\operatorname{softmax}(z) \approx [0, \dots, 1, \dots, 0]$.
+  - The derivative of softmax with respect to logits is:
+    $$\frac{\partial \operatorname{softmax}_i}{\partial z_j} = \operatorname{softmax}_i (\delta_{ij} - \operatorname{softmax}_j)$$
+  - When probabilities approach $0$ or $1$, the derivative evaluates to near zero ($\approx 0$), halting gradient flow and causing vanishing gradient failure during backpropagation.
+  - Dividing logits by $\sqrt{d_k}$ rescales variance back to $\text{Var}\left(\frac{z}{\sqrt{d_k}}\right) = \frac{d_k}{(\sqrt{d_k})^2} = 1.0$, preserving sensitive gradient dynamics.
 
 <p align="center">
   <img src="assets/fig_06_scaled_dot_product_attention.png" alt="Scaled Dot-Product Attention" width="40%">
@@ -379,25 +480,50 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 2.3 Causal Autoregressive Lookahead Masking
 
-- **Autoregressive Factorization**: Generative decoders model joint probability autoregressively: $P(y_1, \dots, y_T) = \prod_{t=1}^T P(y_t \mid y_{<t})$.
-- **Information Leakage Prevention**: When training in parallel across all time-steps simultaneously, token $i$ must be strictly prevented from attending to future tokens $j > i$.
-- **Negative Infinity Mask Addition**: A lower-triangular mask matrix $M$ is injected into the pre-softmax affinity matrix:
-  $$M_{ij} = \begin{cases} 0 & \text{if } j \le i \\ -\infty & \text{if } j > i \end{cases}$$
-- **Zero Probability Invariant**: Because $\exp(-\infty) = 0$, attention weights for future token coordinates evaluate to exact mathematical zeros:
-  $$\alpha_{ij} = \frac{\exp(e_{ij} + M_{ij})}{\sum_{k=1}^L \exp(e_{ik} + M_{ik})} = 0 \quad (\forall j > i)$$
+- **Autoregressive Factorization of Language**:
+  - Natural language generation models factor joint sequence distributions into conditional probabilities from left to right:
+    $$P(y_1, y_2, \dots, y_T) = \prod_{t=1}^T P(y_t \mid y_1, \dots, y_{t-1})$$
+- **Information Leakage in Parallel Training**:
+  - Standard self-attention evaluates all sequence positions simultaneously in parallel.
+  - Without masking, token position $i$ would compute attention scores against future tokens $j > i$, allowing the model to cheat during training by copying answers from the future rather than learning predictive semantics.
+- **Negative Infinity Mask Addition ($M$)**:
+  - An upper-triangular masking matrix $M \in \mathbb{R}^{L \times L}$ is added to the pre-softmax scaled dot-product affinity matrix:
+    $$M_{ij} = \begin{cases} 0 & \text{if } j \le i \quad (\text{allowed: past and present}) \\ -\infty & \text{if } j > i \quad (\text{prohibited: future}) \end{cases}$$
+- **Exact Mathematical Invariant via Exponential Zeroing**:
+  - Applying softmax over masked logits guarantees that attention weights for all future positions $j > i$ evaluate to exact zero:
+    $$\alpha_{ij} = \frac{\exp\left(\frac{q_i k_j^\top}{\sqrt{d_k}} + M_{ij}\right)}{\sum_{m=1}^L \exp\left(\frac{q_i k_m^\top}{\sqrt{d_k}} + M_{im}\right)} = \frac{0}{\sum_{m \le i} \exp\left(\frac{q_i k_m^\top}{\sqrt{d_k}}\right)} = 0 \quad (\forall j > i)$$
+- **Padding Masks vs. Causal Masks**:
+  - **Padding Mask ($M_{\text{pad}}$)**: Dynamic boolean mask identifying zero-padded tokens (`<pad>`), preventing non-informative padding tokens from diluting attention weights.
+  - **Causal Mask ($M_{\text{causal}}$)**: Static lower-triangular mask enforcing autoregressive temporal directionality.
+  - **Composite Attention Mask**: Combined via element-wise addition: $M_{\text{total}} = M_{\text{causal}} + M_{\text{pad}}$.
+- **Key-Value (KV) Caching in Autoregressive Inference**:
+  - During step-by-step generative inference at step $t$, keys and values for tokens $1 \dots t-1$ remain static.
+  - Caching past key and value vectors ($K_{\text{cache}}, V_{\text{cache}}$) reduces single-step decoding complexity from $\mathcal{O}(t^2)$ to $\mathcal{O}(t)$, eliminating redundant recomputation.
 
 <a id="24-multi-head-attention-subspaces--linear-projections"></a>
 
 #### 2.4 Multi-Head Attention Subspaces & Linear Projections
 
-- **Single Head Expressivity Bottleneck**: A single attention head averages all semantic relationships into a single distribution, preventing the model from simultaneously tracking syntactic agreement, antecedent coreference, and lexical semantic affinity.
-- **Subspace Decomposition**: Multi-Head Attention linearly projects Queries, Keys, and Values $H$ times into lower-dimensional subspaces of dimension $d_k = d_v = d_{\text{model}} / H$:
-  $$\text{head}_h = \text{Attention}(Q W_h^Q, K W_h^K, V W_h^V)$$
-- **Concatenation & Output Mixing**:
-  $$\text{MultiHead}(Q, K, V) = \text{Concat}(\text{head}_1, \dots, \text{head}_H) W^O$$
-  - $W_h^Q \in \mathbb{R}^{d_{\text{model}} \times d_k}$, $W_h^K \in \mathbb{R}^{d_{\text{model}} \times d_k}$, $W_h^V \in \mathbb{R}^{d_{\text{model}} \times d_v}$
-  - $W^O \in \mathbb{R}^{H d_v \times d_{\text{model}}}$
-- **Computational Parity**: By choosing $d_k = d_{\text{model}} / H$, total computational complexity and parameter count match single-head attention with full dimensionality.
+- **Single-Head Representation Bottleneck**:
+  - A single attention head produces a single convex combination of value vectors.
+  - Averaging over distinct linguistic phenomena forces the model to compromise between tracking syntactic agreement, antecedent coreference, and semantic associations simultaneously.
+- **Subspace Decomposition via Linear Projections**:
+  - Linearly projects input queries, keys, and values $H$ times using learned projection matrices:
+    $$\text{head}_h = \text{Attention}\left(Q W_h^Q, K W_h^K, V W_h^V\right), \quad h \in \{1, \dots, H\}$$
+  - Projections map inputs into distinct subspaces of reduced dimensionality:
+    $$d_k = d_v = \frac{d_{\text{model}}}{H}$$
+- **Subspace Specialization**:
+  - Independent heads learn specialized linguistic roles:
+    - **Syntactic Heads**: Track verb-noun arguments, prepositional phrases, and grammatical agreement.
+    - **Positional Heads**: Attend consistently to immediately adjacent tokens ($i-1$ or $i+1$).
+    - **Coreference Heads**: Link pronouns to their original nominal antecedents across distant clauses.
+- **Concatenation & Output Projection**:
+  - All $H$ head outputs are concatenated along the feature dimension and blended via a final dense linear projection $W^O$:
+    $$\text{MultiHead}(Q, K, V) = \operatorname{Concat}\left(\text{head}_1, \dots, \text{head}_H\right) W^O$$
+    $$W_h^Q, W_h^K \in \mathbb{R}^{d_{\text{model}} \times d_k}, \quad W_h^V \in \mathbb{R}^{d_{\text{model}} \times d_v}, \quad W^O \in \mathbb{R}^{H d_v \times d_{\text{model}}}$$
+- **Computational Invariance & Hardware Optimization**:
+  - Because $d_k = d_{\text{model}} / H$, total computational cost and parameter count for multi-head attention are identical to single-head attention with full dimensionality $d_{\text{model}}$.
+  - In tensor accelerators, multi-head projections are executed via a single large batched matrix multiplication by reshaping tensors from $[B, L, d_{\text{model}}]$ to $[B, H, L, d_k]$.
 
 <p align="center">
   <img src="assets/fig_08_masked_multihead_attention.png" alt="Masked Multi-Head Attention" width="48%">
@@ -409,16 +535,26 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 2.5 Position-Wise Feedforward Networks & Layer Normalization
 
-- **Position-Wise Feedforward Network (FFN)**: Each position is transformed identically and independently through a two-layer feedforward network with non-linear activation:
-  $$\text{FFN}(x) = \max(0, x W_1 + b_1) W_2 + b_2$$
-  - Inner projection expands dimensionality: $d_{\text{ff}} = 4 \times d_{\text{model}}$ (e.g., $1024 \rightarrow 4096 \rightarrow 1024$).
-  - FastGelu or ReLU activation introduces non-linear feature combinations.
-- **Residual Connections & Deep Gradient Highways**:
-  $$x_{\text{sub}} = x + \text{Sublayer}(x)$$
-  - Directly propagates gradients back through deep stacks without attenuation.
+- **Position-Wise Feedforward Networks (FFN)**:
+  - While attention mixes information across token positions, the FFN applies non-linear transformations independently and identically to each individual position:
+    $$\text{FFN}(x) = \max\left(0, x W_1 + b_1\right) W_2 + b_2$$
+  - Inner dimension expansion: $d_{\text{ff}} = 4 \times d_{\text{model}}$ (e.g., projecting from 1024 up to 4096, then back down to 1024).
+  - Modern variants replace ReLU with smooth non-linearities such as GELU, FastGELU, or SwiGLU:
+    $$\text{GELU}(x) = x \cdot \Phi(x) = x \cdot P(X \le x), \quad X \sim \mathcal{N}(0, 1)$$
+- **FFN as Key-Value Memory Store**:
+  - Recent mechanistic interpretability research demonstrates that the first FFN layer ($W_1$) acts as pattern detectors (keys) for factual and linguistic concepts, while the second layer ($W_2$) acts as memory retrievers (values) that write corresponding concepts into the residual stream.
+- **Residual Highway Connections**:
+  - Every sublayer (Multi-Head Attention and FFN) is wrapped in an explicit residual skip connection:
+    $$x_{\text{out}} = x_{\text{in}} + \text{Sublayer}(x_{\text{in}})$$
+  - Residual connections provide an unobstructed gradient highway, allowing gradients $\frac{\partial \mathcal{L}}{\partial x}$ to propagate directly to early layers without passing through non-linear saturating operations.
 - **Layer Normalization (LayerNorm)**:
-  $$\text{LayerNorm}(x) = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} \odot \gamma + \beta$$
-  - Computes mean $\mu$ and variance $\sigma^2$ across the hidden dimension $d_{\text{model}}$ for each token independently, eliminating batch-size dependencies.
+  - Standardizes activations across the feature channel dimension $d_{\text{model}}$ for each token independently:
+    $$\mu = \frac{1}{d} \sum_{i=1}^d x_i, \quad \sigma^2 = \frac{1}{d} \sum_{i=1}^d (x_i - \mu)^2$$
+    $$\text{LayerNorm}(x) = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} \odot \gamma + \beta$$
+    where $\gamma, \beta \in \mathbb{R}^d$ are learnable affine gain and bias parameters, and $\epsilon \approx 10^{-6}$ ensures numerical stability.
+- **Pre-LN vs. Post-LN Architectural Paradigms**:
+  - **Post-LN (Original Transformer)**: $x_{l+1} = \text{LayerNorm}(x_l + \text{Sublayer}(x_l))$. Requires strict learning rate warmup schedules; gradients in earlier layers diminish rapidly without warmup.
+  - **Pre-LN (Modern Transformer Standard)**: $x_{l+1} = x_l + \text{Sublayer}(\text{LayerNorm}(x_l))$. Unobstructed identity gradient path allows stable training of ultra-deep networks without brittle warmup tuning.
 
 <p align="center">
   <img src="assets/fig_10_transformer_decoder_feedforward.png" alt="Decoder Feedforward Network" width="42%">
@@ -430,11 +566,23 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 2.6 Abstractive News Summarization on CNN/DailyMail
 
-- **Unified Sequence Concatenation**: Articles and summary highlights are formatted into a unified single autoregressive sequence:
-  $$\text{Input Stream} = [\text{Article Tokens}] \oplus [\text{Separator Token}] \oplus [\text{Summary Tokens}] \oplus [\text{EOS Token}]$$
-- **Causal Language Model (LM) Loss Masking**: Loss computation is masked over article tokens and evaluated exclusively over generated summary positions.
-- **Bucketing & Batch Padding Optimization**: Sequences of similar lengths are grouped into discrete length buckets, reducing padded token overhead by up to 75%.
-- **Greedy & Temperature-Controlled Inference**: Autoregressively generates abstractive summaries token-by-token until the `<EOS>` token is emitted.
+- **Abstractive vs. Extractive Summarization**:
+  - **Extractive**: Scans source text and selects key sentences verbatim; fails to condense, synthesize, or resolve cross-sentence coreferences.
+  - **Abstractive**: Ingests source articles, models semantic intent, and generates concise novel sentences, paraphrases, and headline summaries.
+- **Unified Causal Sequence Formatting**:
+  - In a decoder-only Transformer summarizer, article inputs and target highlights are concatenated into a single continuous token stream:
+    $$\text{Sequence} = [\text{Article Tokens}] \oplus [\text{<SEP>}] \oplus [\text{Summary Tokens}] \oplus [\text{<EOS>}]$$
+- **Selective Loss Masking**:
+  - The model computes causal language modeling cross-entropy loss exclusively over the summary token coordinates, masking out article loss:
+    $$\mathcal{L} = -\frac{1}{\sum_{t} w_t} \sum_{t=1}^T w_t \log P(y_t \mid y_{<t})$$
+    where $w_t = 0$ for article and padding positions, and $w_t = 1$ for generated summary positions.
+- **Length-Bucket Batching Optimization**:
+  - In variable-length news corpora, pairing short articles with long articles in the same batch introduces excessive zero-padding.
+  - Dynamic length-bucketing groups sequences of comparable lengths into discrete bins (e.g., 256, 512, 1024), reducing padding token overhead by up to 75% and accelerating training throughput.
+- **ROUGE Evaluation Benchmark**:
+  - **ROUGE-1**: Overlap of unigrams between predicted summary and reference highlights.
+  - **ROUGE-2**: Overlap of bigrams, measuring fluency and phrase-level preservation.
+  - **ROUGE-L**: Measures Longest Common Subsequence (LCS), scoring structural sentence order and flow without requiring consecutive matches.
 
 <p align="center">
   <img src="assets/fig_14_transformer_news_summarization.png" alt="Transformer News Summarization" width="65%">
@@ -452,32 +600,52 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 3.1 Open-Vocabulary Subword Tokenization (BPE & SentencePiece)
 
-- **The Out-of-Vocabulary (OOV) Dilemma**: Traditional word-level vocabularies replace unseen words with `<UNK>`, losing vital named entities and technical terms. Character-level tokenization eliminates `<UNK>` but results in 5–10× longer sequences and loses semantic word-boundary priors.
-- **Byte Pair Encoding (BPE)**:
-  - Initializes vocabulary with all unique base characters.
-  - Iteratively counts all adjacent token pairs and merges the pair $(c_i, c_{i+1})$ with the highest empirical frequency:
-    $$P(\text{pair}) = \frac{\text{count}(c_i, c_{i+1})}{\sum_{j} \text{count}(c_j, c_{j+1})}$$
-  - Decomposes rare words into interpretable subword stems (e.g., `"tokenization"` $\rightarrow$ `["token", "ization"]`).
-- **SentencePiece & Lossless Reversibility**:
-  - Treats input strings as raw byte streams where whitespace is explicitly preserved as a special subword piece character `_` (U+2581).
-  - Guarantees lossless reconstruction without language-specific pre-tokenization rules:
-    $$\text{Detokenize}(\text{Tokenize}(S)) \equiv S$$
-  - **NFKC Unicode Normalization**: Normalizes typographic variations, full-width characters, and ligatures into canonical Unicode representations.
+- **The Out-of-Vocabulary (OOV) Dilemma**:
+  - Word-level tokenization requires huge vocabularies ($|V| > 100\text{K}$) and replaces unseen words with `<UNK>`, obliterating names, technical jargon, and inflected forms.
+  - Character-level tokenization eliminates `<UNK>` but expands sequence lengths by 5–10×, escalating the quadratic $\mathcal{O}(L^2)$ attention compute cost and diluting token-level semantic features.
+- **Byte Pair Encoding (BPE) Compression**:
+  - Starts with a vocabulary initialized to all unique characters in the training corpus plus an end-of-word delimiter.
+  - Iteratively scans the corpus, tallies the most frequent adjacent symbol pair $(c_1, c_2)$, and replaces occurrences with a newly merged token $c_{12}$:
+    $$P(\text{pair}) = \frac{\operatorname{count}(c_1, c_2)}{\sum_{(u, v)} \operatorname{count}(u, v)}$$
+  - Iteration terminates when the vocabulary reaches a predetermined budget (e.g., 32,000 tokens), naturally segmenting frequent words as single tokens and rare words into meaningful subword roots (e.g., `"un" + "condition" + "ally"`).
+- **SentencePiece Tokenizer (Kudo & Richardson, 2018)**:
+  - Treats the input text as a raw stream of characters/bytes, treating whitespace as an ordinary token character (`_`, U+2581).
+  - Eliminates the need for language-specific heuristic pre-tokenizers (crucial for languages without explicit whitespace like Chinese, Japanese, and Thai).
+  - **Lossless Reversibility**: Reversible string reconstruction without ambiguity:
+    $$\operatorname{Detokenize}(\operatorname{Tokenize}(S)) \equiv S$$
+- **Unigram Language Model Tokenization**:
+  - An alternative subword algorithm in SentencePiece that initializes an overcomplete vocabulary and iteratively prunes candidates based on unigram log-likelihood loss:
+    $$\mathcal{L} = \sum_{s \in \mathcal{D}} \log \sum_{x \in \mathcal{S}(s)} P(x)$$
+  - Enables **Subword Regularization**: probabilistically sampling multiple valid subword segmentations during training, boosting downstream model robustness against noise and spelling errors.
+- **NFKC Unicode Normalization**:
+  - Pre-normalizes text using Unicode Normalization Form KC (Compatibility Decomposition, followed by Canonical Composition), collapsing stylistic font variants, full-width characters, and ligatures into canonical equivalents.
 
 <a id="32-bidirectional-masked-language-modeling-bert"></a>
 
 #### 3.2 Bidirectional Masked Language Modeling (BERT)
 
-- **Bidirectional vs. Unidirectional Context**: Unlike left-to-right autoregressive models (GPT) or right-to-left models, BERT (Devlin et al., 2018) conditions self-attention bidirectionally across both past and future contexts simultaneously in every layer.
-- **The 80/10/10 Token Corruption Strategy**: Corrupts 15% of all input tokens uniformly at random:
-  - **80%** replaced with the special sentinel token `[MASK]`.
-  - **10%** replaced with an arbitrary random vocabulary token (preventing representation skew).
-  - **10%** kept unchanged (biasing representations toward true token contexts).
-- **Masked Cross-Entropy Loss**:
-  $$\mathcal{L}_{\text{MLM}}(\theta) = - \sum_{i \in \mathcal{M}} \log P(x_i \mid \tilde{X}; \theta)$$
-  - $\mathcal{M}$: Set of corrupted token positions.
-  - $\tilde{X}$: Corrupted input token sequence.
-  - Exclusively penalizes predictions over masked tokens, preserving computation budget.
+- **Bidirectional vs. Unidirectional Pre-Training**:
+  - Autoregressive models (GPT) condition on preceding context only ($P(w_t \mid w_{<t})$), limiting token representations to left-to-right information flow.
+  - BERT (Devlin et al., 2018) utilizes unconstrained bidirectional self-attention across every layer, allowing each token to simultaneously condition on both preceding and succeeding context tokens.
+- **The Masked Language Model (MLM) Objective**:
+  - To prevent tokens from trivially "seeing themselves" across bidirectional layers, 15% of all input token positions are randomly selected for corruption.
+  - **The 80/10/10 Corruption Distribution**:
+    - **80%** replaced with the special sentinel token `[MASK]`.
+    - **10%** replaced with a completely random vocabulary token (preventing the model from simply memorizing that `[MASK]` is the only token requiring semantic prediction).
+    - **10%** kept completely unchanged (biasing representations toward genuine real-world lexical contexts).
+- **MLM Loss Computation**:
+  - Softmax cross-entropy loss is evaluated exclusively over the 15% corrupted token subset $\mathcal{M}$:
+    $$\mathcal{L}_{\text{MLM}}(\theta) = -\sum_{i \in \mathcal{M}} \log P\left(x_i \mid \tilde{X}; \theta\right)$$
+  - Maximizes the efficiency of gradient updates by focusing loss computation on the masked targets without wasting compute on unmasked positions.
+- **BERT Structural Embedding Composition**:
+  - Token representations represent the element-wise sum of three distinct embeddings:
+    $$E(x) = E_{\text{token}} + E_{\text{position}} + E_{\text{segment}}$$
+    - $E_{\text{token}}$: Subword identity vector from WordPiece vocabulary.
+    - $E_{\text{position}}$: Learned absolute position embedding ($pos \in [0, 512]$).
+    - $E_{\text{segment}}$: Binary segment indicator differentiating sentence $A$ from sentence $B$ in paired tasks.
+- **Special Sentinel Tokens**:
+  - `[CLS]`: Placed at sequence index 0; its final layer representation $h_{\text{[CLS]}}$ serves as the aggregate sequence pooling representation for downstream classification.
+  - `[SEP]`: Delimiter separating sentence pairs $(A, B)$ or marking the end of an input sequence.
 
 <p align="center">
   <img src="assets/fig_16_bert_masked_lm_loss_computation.png" alt="BERT Masked LM Loss Computation" width="60%">
@@ -487,17 +655,25 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 3.3 Unified Text-to-Text Transfer Transformer (T5)
 
-- **The Text-to-Text Unification Paradigm (Raffel et al., 2020)**: Formulates every NLP problem—whether classification, regression, translation, or extractive QA—as an identical text-in, text-out sequence generation task.
-  - **Machine Translation**: `"translate English to German: The weather is sunny."` $\rightarrow$ `"Das Wetter ist sonnig."`
-  - **Document Classification**: `"sst2 sentence: An extraordinary achievement in cinema."` $\rightarrow$ `"positive"`
-  - **Question Answering**: `"question: Where is the Louvre? context: The Louvre is a museum in Paris."` $\rightarrow$ `"Paris"`
-- **Span-Corruption Objective on C4**: Replaces contiguous spans of tokens with unique sentinel tokens (`<extra_id_0>`, `<extra_id_1>`, ...). The decoder target contains only the missing spans:
-  $$\text{Input: } \text{"The } \langle\text{extra\_id\_0}\rangle \text{ sat on the } \langle\text{extra\_id\_1}\rangle \text{."}$$
-  $$\text{Target: } \langle\text{extra\_id\_0}\rangle \text{ cute kitten } \langle\text{extra\_id\_1}\rangle \text{ cozy mat }\langle\text{extra\_id\_2}\rangle$$
-- **Relative Position Embeddings**:
-  - Replaces static absolute sinusoidal positions with learnable scalar bias offsets $b_{i-j}$ added directly to attention logits:
-    $$\text{Attention}(Q, K, V) = \text{Softmax}\left( \frac{QK^\top}{\sqrt{d_k}} + R \right) V, \quad R_{ij} = b_{i-j}$$
-  - Logarithmically buckets distances beyond 8 tokens up to a maximum distance of 128, allowing the model to extrapolate across long passages effortlessly.
+- **The Text-to-Text Unification Framework (Raffel et al., 2020)**:
+  - Formulates every NLP task—classification, regression, translation, summarization, and question answering—under an identical string-in, string-out autoregressive sequence generation paradigm.
+  - Eliminates task-specific architectural heads (e.g., classification linear layers or span extractors); a single set of encoder-decoder weights solves all tasks.
+  - Conditioned via natural language task prefixes:
+    - `"cola sentence: The course is jumping well."` $\rightarrow$ `"unacceptable"`
+    - `"stsb sentence1: ... sentence2: ..."` $\rightarrow$ `"3.8"`
+    - `"summarize: ..."` $\rightarrow$ `"[summary string]"`
+- **Self-Supervised Span-Corruption on C4**:
+  - Trained on the Colossal Clean Crawled Corpus (C4)—750 GB of heuristically cleaned web text.
+  - Replaces consecutive spans of tokens (average span length 3 tokens, covering 15% of the text) with individual unique sentinel tokens (`<extra_id_0>`, `<extra_id_1>`, ...):
+    $$\text{Input: } \text{"Thank you } \langle\text{extra\_id\_0}\rangle \text{ inviting me to your } \langle\text{extra\_id\_1}\rangle \text{ party."}$$
+    $$\text{Target: } \langle\text{extra\_id\_0}\rangle \text{ for } \langle\text{extra\_id\_1}\rangle \text{ birthday } \langle\text{extra\_id\_2}\rangle$$
+  - Substantially shortens decoder target sequence length compared to predicting the full sentence, boosting training efficiency by 2–3×.
+- **Relative Position Bias Embeddings**:
+  - Replaces fixed sinusoidal or learned absolute position vectors with learnable scalar bias offsets $b_{i-j}$ added directly to attention logits:
+    $$\text{Attention}(Q, K, V) = \operatorname{softmax}\left( \frac{QK^\top}{\sqrt{d_k}} + R \right) V, \quad R_{ij} = b_{i-j}$$
+  - **Logarithmic Distance Bucketing**:
+    $$\text{bucket}(d) = \begin{cases} d & \text{if } d < 8 \\ 8 + \lfloor 8 \cdot \frac{\log(d/8)}{\log(128/8)} \rfloor & \text{if } 8 \le d < 128 \\ 31 & \text{if } d \ge 128 \end{cases}$$
+    Assigns precise individual buckets to nearby tokens and exponentially wider bins to distant tokens, allowing seamless sequence generalization across varying passage lengths.
 
 <p align="center">
   <img src="assets/fig_15_t5_question_answering_overview.png" alt="T5 Question Answering Overview" width="60%">
@@ -513,11 +689,21 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 3.4 Closed-Domain Question Answering with SQuAD
 
-- **Task Formulation**: Evaluates the model on Stanford Question Answering Dataset (SQuAD v1.1) containing Wikipedia context passages paired with crowd-sourced queries.
-- **Autoregressive Extraction**: Rather than predicting start/end boundary classification pointer logits, T5 autoregressively generates the exact text string of the correct answer directly.
-- **Evaluation Metrics**:
-  - **Exact Match (EM)**: Binary 1/0 score requiring exact character-level string identity after punctuation and article stripping.
-  - **F1 Score**: Harmonic mean of token-level precision and recall between the predicted answer string and human reference answers.
+- **SQuAD Benchmark Task Formulation**:
+  - Evaluated on the Stanford Question Answering Dataset (SQuAD v1.1), consisting of reading comprehension context paragraphs paired with crowd-sourced queries.
+  - Formatted into the unified T5 prompt syntax:
+    $$\text{Input} = \text{"question: } \{Q\} \text{ context: } \{C\} \text{"}$$
+- **Autoregressive Generation vs. Extractive Span Classification**:
+  - **Span Extraction (BERT)**: Predicts boundary classification start and end logits: $P_{\text{start}}(i)$ and $P_{\text{end}}(j)$, restricting answers strictly to contiguous subsegments of the context.
+  - **Generative T5**: Autoregressively generates the exact character tokens of the answer string; inherently capable of handling unanswerable questions, synthesis, and free-form generation.
+- **Evaluation Metrics & Text Normalization**:
+  - Before scoring, all predicted and ground truth answer strings undergo strict canonical normalization (lowercasing, article stripping `["a", "an", "the"]`, and punctuation removal).
+  - **Exact Match (EM)**: Binary metric scoring 1 if the predicted answer string matches any reference string exactly, 0 otherwise:
+    $$\text{EM} = \mathbb{I}(\text{normalize}(\hat{y}) == \text{normalize}(y_{\text{ref}}))$$
+  - **Token-Level F1 Score**: Measures harmonic mean of precision and recall between prediction and reference token sets:
+    $$\text{Precision} = \frac{|\hat{Y} \cap Y_{\text{ref}}|}{|\hat{Y}|}, \quad \text{Recall} = \frac{|\hat{Y} \cap Y_{\text{ref}}|}{|Y_{\text{ref}}|}$$
+    $$F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$$
+  - **Multi-Reference Max Scoring**: Evaluated against multiple human ground-truth answers by taking the maximum score: $F_1^* = \max_{r \in \mathcal{R}} F_1(\hat{y}, r)$.
 
 ---
 
@@ -531,9 +717,22 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 4.1 Computational & Memory Bottlenecks in Standard Transformers
 
-- **Quadratic Time & Memory Bottleneck**: Calculating full attention requires evaluating the full $L \times L$ matrix $QK^\top$, requiring $\mathcal{O}(L^2)$ computation and $\mathcal{O}(L^2)$ memory storage. For sequences of length $L = 64,000$, a single attention matrix demands $64,000^2 \times 4 \text{ bytes} \approx 16.4 \text{ GB}$ of RAM per attention head!
-- **Layer Activation Stacking**: Backpropagation through an $N$-layer network requires caching intermediate activations for every layer, consuming $\mathcal{O}(N \cdot L \cdot d_{\text{model}})$ memory. For deep 24-layer models, activation storage rapidly exceeds GPU VRAM limits.
-- **Reformer Breakthrough (Kitaev, Kaiser, & Levskaya, 2020)**: Introduces Reversible Layers ($\mathcal{O}(1)$ memory depth scaling) and Locality Sensitive Hashing attention ($\mathcal{O}(L \log L)$ time complexity), processing sequences exceeding 64K tokens on single accelerators.
+- **The Quadratic Compute and Memory Ceiling**:
+  - Full self-attention evaluates the pairwise dot-product matrix $QK^\top \in \mathbb{R}^{L \times L}$, incurring $\mathcal{O}(L^2)$ time operations and $\mathcal{O}(L^2)$ memory storage.
+  - For long sequences ($L = 64,000$ tokens), a single attention matrix requires:
+    $$64,000^2 \times 4 \text{ bytes (float32)} \approx 16.38 \text{ GB of VRAM per attention head}$$
+    Multiplying by 16 heads and 24 layers yields over 6 TB of memory—far exceeding hardware capacity.
+- **Layer Activation Memory Scaling**:
+  - In standard backpropagation, intermediate activations across all $N$ layers must be stored during the forward pass to compute gradients during the backward pass:
+    $$\text{Memory}_{\text{activations}} = \mathcal{O}(N \cdot L \cdot d_{\text{model}})$$
+  - For deep networks, activation caching rapidly dominates over model parameter storage, restricting maximum batch size and sequence context window.
+- **Feedforward Layer Memory Expansion**:
+  - In each transformer block, the intermediate FFN projection expands the feature dimension to $d_{\text{ff}} = 4 \times d_{\text{model}}$ (e.g., $1024 \rightarrow 4096$).
+  - Storing activations across wide FFN layers for thousands of tokens causes severe transient memory spikes.
+- **The Reformer Triad of Architectural Innovations (Kitaev et al., 2020)**:
+  - **1. Reversible Residual Networks (RevNet)**: Recomputes activations on the fly during backward passes, reducing activation depth scaling from $\mathcal{O}(N)$ to $\mathcal{O}(1)$.
+  - **2. Locality Sensitive Hashing (LSH) Attention**: Replaces exhaustive $L \times L$ attention with hash-bucketed neighbor attention, reducing complexity from $\mathcal{O}(L^2)$ to $\mathcal{O}(L \log L)$.
+  - **3. Activation Chunking**: Splits large feedforward operations into independent temporal chunks, suppressing peak intermediate memory footprints.
 
 <p align="center">
   <img src="assets/fig_23_reformer_efficient_architecture.jpg" alt="Reformer Efficient Architecture" width="60%">
@@ -543,17 +742,28 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 4.2 Reversible Residual Networks (RevNet)
 
-- **Two-Stream Activation Partitioning**: Partitions incoming activations into two symmetric streams $(x_1, x_2) \in \mathbb{R}^{L \times d/2}$.
+- **Two-Stream Activation Partitioning**:
+  - Incoming feature activations are split along the channel dimension into two identical half-dimension streams:
+    $$(x_1, x_2) \in \mathbb{R}^{L \times d/2} \times \mathbb{R}^{L \times d/2}$$
 - **Alternating Forward Transformations**:
-  $$y_1 = x_1 + F(x_2)$$
-  $$y_2 = x_2 + G(y_1)$$
-  - $F$: Attention sublayer.
-  - $G$: Position-wise feedforward network.
-- **Analytical Backward Reconstruction (Zero Activation Caching)**:
-  During backpropagation, previous layer inputs are mathematically recovered from outputs in reverse order:
-  $$x_2 = y_2 - G(y_1)$$
-  $$x_1 = y_1 - F(x_2)$$
-- **Memory Invariance**: Reconstructing activations on the fly eliminates caching all intermediate layer activations, reducing memory consumption from $\mathcal{O}(N)$ to $\mathcal{O}(1)$ regardless of depth $N$.
+  - RevNet layers couple the two streams in an alternating residual structure:
+    $$y_1 = x_1 + F(x_2)$$
+    $$y_2 = x_2 + G(y_1)$$
+    where $F$ represents the attention sublayer and $G$ represents the feedforward network sublayer.
+- **Exact Analytical Backward Reconstruction (Zero-Activation Caching)**:
+  - During backpropagation, inputs $(x_1, x_2)$ are mathematically reconstructed in exact reverse order directly from layer outputs $(y_1, y_2)$ without loading cached activations from memory:
+    $$x_2 = y_2 - G(y_1)$$
+    $$x_1 = y_1 - F(x_2)$$
+- **Gradient Computation on Reconstructed Tensors**:
+  - As soon as $(x_1, x_2)$ are reconstructed, gradients with respect to sublayer parameters are computed and accumulated immediately:
+    $$\nabla_{\theta_F} \mathcal{L} = \left(\frac{\partial F(x_2)}{\partial \theta_F}\right)^\top \frac{\partial \mathcal{L}}{\partial y_1}, \quad \nabla_{\theta_G} \mathcal{L} = \left(\frac{\partial G(y_1)}{\partial \theta_G}\right)^\top \frac{\partial \mathcal{L}}{\partial y_2}$$
+  - The activations are discarded immediately after gradient evaluation, freeing accelerator memory.
+- **Memory Depth Invariance**:
+  - Because only the final layer activations need to be held in memory to start the backward chain, activation memory scaling becomes strictly $\mathcal{O}(1)$ independent of layer depth $N$.
+- **Feedforward Activation Chunking**:
+  - Because FFN operates across positions independently, the execution can be chunked into $C$ contiguous positional slices:
+    $$\text{FFN}(x) = \left[\text{FFN}(x_{[1:c]}); \, \text{FFN}(x_{[c+1:2c]}); \, \dots\right]$$
+    drastically reducing peak transient memory without modifying mathematical outputs.
 
 <p align="center">
   <img src="assets/fig_21_reversible_residual_layers.png" alt="Reversible Residual Layers" width="65%">
@@ -563,29 +773,51 @@ The repository is organized into a modular, production-ready directory structure
 
 #### 4.3 Locality Sensitive Hashing (LSH) Attention
 
-- **Shared Query-Key Formulation ($Q = K$)**: In self-attention, queries and keys come from identical sentence representations. Enforcing $Q = K$ and unit-normalizing $\|q_i\|_2 = 1$ ensures that vector similarity is governed strictly by cosine distance.
-- **Random Angular Hyperplane Projections**:
-  - Draws a random projection matrix $R \in \mathbb{R}^{d_k \times b/2}$.
-  - Concatenates random projections and computes the argmax hash bucket index:
-    $$h(x) = \arg\max \left( [x R; -x R] \right)$$
-  - Vectors separated by small angular distances $\theta$ land in identical hash buckets with high probability:
+- **Shared Query-Key Formulation ($Q = K$)**:
+  - In self-attention, queries and keys represent projections of the same token sequence.
+  - Enforcing $Q = K$ and unit-normalizing $\|q_i\|_2 = 1$ ensures that dot-product similarity is strictly monotonic with cosine angle:
+    $$q_i \cdot k_j = \cos(\theta_{ij})$$
+- **Locality Sensitive Hashing via Random Hyperplanes**:
+  - Draws a fixed random projection matrix $R \in \mathbb{R}^{d_k \times b/2}$.
+  - Computes random projection coordinates $[x R; -x R]$ and assigns each vector to the index of its maximal projection:
+    $$h(x) = \arg\max\left( [x R; -x R] \right)$$
+  - For any two unit vectors $x, y$ separated by angle $\theta$:
     $$P(h(x) = h(y)) = 1 - \frac{\theta(x, y)}{\pi}$$
-- **Sorting & Chunked Attention Execution**:
-  1. **Hash Assignment**: Compute hash bucket IDs for all $L$ tokens.
-  2. **Sequence Sorting**: Permute sequence tokens according to hash bucket indices.
-  3. **Local Chunking**: Group sorted tokens into fixed-size chunks of size $m = 2 \cdot (L / n_{\text{buckets}})$.
-  4. **Intra-Chunk Attention**: Compute dot-product attention exclusively within each local chunk and its immediate predecessor.
-- **Multi-Round Hashing**: Running $n_{\text{rounds}}$ independent hashing rounds with different random projection matrices $R$ reduces the probability of missing nearest neighbors to near zero.
-- **Complexity Reduction**: Compute scales at $\mathcal{O}(L \log L)$, enabling extreme sequence lengths.
+    Vectors pointing in nearly identical directions fall into the same hash bucket with high probability.
+- **The 4-Step LSH Attention Execution Pipeline**:
+  - **1. Hash Bucket Assignment**: Map each of the $L$ tokens to a bucket ID using $h(q_i)$.
+  - **2. Sequence Sorting by Hash**: Sort tokens by bucket indices ($\pi = \operatorname{argsort}(h(q_i))$), clustering semantically similar tokens into contiguous blocks.
+  - **3. Chunked Partitioning**: Divide the sorted sequence into fixed-size chunks of length $m = 2L / n_{\text{buckets}}$.
+  - **4. Local Windowed Attention**: Each token computes dot-product attention exclusively against tokens within its own chunk and the immediately preceding chunk.
+- **Causal and Self-Attention Masking in LSH**:
+  - **Self-Masking**: In shared $QK$ attention, $q_i \cdot q_i = 1$ is always the maximum possible score. Tokens are explicitly masked from attending to themselves to prevent trivial self-reinforcing loops.
+  - **Cross-Bucket Masking**: If a chunk contains tokens from multiple hash buckets, attention across differing bucket boundaries is masked with $-\infty$.
+- **Multi-Round Hashing for High Recall**:
+  - A single random hash might split near neighbors near a hyperplane boundary.
+  - Running $n_{\text{rounds}}$ independent hashing rounds with distinct random projection matrices $R_1, \dots, R_{n_{\text{rounds}}}$ reduces the probability of missing true nearest neighbors exponentially:
+    $$P(\text{miss}) = \left( 1 - P(h(x) = h(y)) \right)^{n_{\text{rounds}}}$$
+  - Taking the union of candidate neighbor sets across rounds achieves near-identical accuracy to full attention while scaling at $\mathcal{O}(L \log L)$.
 
 <a id="44-task-oriented-dialogue-chatbot-with-reformer-architecture"></a>
 
 #### 4.4 Task-Oriented Dialogue Chatbot with Reformer Architecture
 
-- **MultiWOZ 2.0 Benchmark**: A large-scale multi-domain conversational dataset spanning 7 distinct domains (attraction, hospital, hotel, police, restaurant, taxi, train).
-- **Relational Domain Databases**: Centralized JSON and tabular databases containing Cambridge infrastructure, schedules, rates, and contact information.
-- **End-to-End Dialogue State Representation**: Combines user utterances, system responses, domain ontologies, and slot values into continuous conversational streams.
-- **Dialogue Agent Generation**: The Reformer language model acts as an intelligent goal-oriented assistant, resolving customer constraints, querying databases, and generating multi-turn dialogue with high fluency.
+- **Multi-Domain MultiWOZ 2.0 Benchmark**:
+  - The Cambridge Multi-Domain Wizard-of-Oz benchmark consists of 10,000+ complex multi-turn dialogues spanning 7 distinct public service domains: `attraction`, `hospital`, `hotel`, `police`, `restaurant`, `taxi`, and `train`.
+- **Relational Domain Knowledge Bases**:
+  - Pre-compiled JSON and tabular databases containing real Cambridge timetables, telephone directories, address registries, price tiers, and star ratings.
+- **Dialogue State Tracking (DST) & Slot Filling**:
+  - Tracks user constraints dynamically across conversational turns (e.g., `restaurant-food = "italian"`, `restaurant-pricerange = "moderate"`, `hotel-area = "centre"`).
+  - Handles cross-domain slot transfers (e.g., booking a taxi whose departure matches the train arrival time from a previous turn).
+- **Entity Delexicalization Strategy**:
+  - Replaces specific database values in utterances with generic semantic placeholders (e.g., `"The Golden Curry"` $\rightarrow$ `"[restaurant_name]"`, `"01223 358700"` $\rightarrow$ `"[restaurant_phone]"`).
+  - Prevents the language model from memorizing exact dataset phone numbers or addresses, forcing it to learn transferable communicative intent.
+- **End-to-End Generative Dialogue Pipeline**:
+  - Formats conversational history into an autoregressive prompt:
+    $$\text{"user: } \{U_t\} \text{ system: } \{S_t\} \dots \text{"}$$
+  - The pre-trained Reformer generates system dialogue responses conditionally guided by ontology constraints and database availability matches.
+- **Interactive Multi-Turn Inference**:
+  - Ingestion of live user queries $\rightarrow$ subword tokenization with SentencePiece $\rightarrow$ state tracking & database query filtering $\rightarrow$ autoregressive generation via Reformer $\rightarrow$ lexicalization of placeholder slots into formatted final responses.
 
 <p align="center">
   <img src="assets/fig_24_multiwoz_dialogue_chatbot.jpg" alt="MultiWOZ Chatbot" width="60%">
@@ -673,6 +905,17 @@ tokens = nltk.word_tokenize("Hello world!")
 
 <a id="5-launch-jupyter-environment"></a>
 
+### 5. Launch Jupyter Environment
+
+Start JupyterLab or classic Jupyter Notebook to interactively explore, execute, and verify all 13 curriculum notebooks:
+
+```bash
+# Launch JupyterLab (Recommended)
+jupyter lab
+
+# Or launch classic Jupyter Notebook
+jupyter notebook
+```
 
 ---
 
