@@ -866,9 +866,7 @@ $$
 
     Assigns precise individual buckets to nearby tokens and exponentially wider bins to distant tokens, allowing seamless sequence generalization across varying passage lengths.
 
-<p align="center">
-  <img src="./assets/fig_15_t5_question_answering_overview.png" alt="T5 Question Answering Overview" width="60%">
-</p>
+
 
 <p align="center">
   <img src="./assets/fig_17_full_transformer_text_to_text.png" alt="Full Text-to-Text Transformer" width="55%">
